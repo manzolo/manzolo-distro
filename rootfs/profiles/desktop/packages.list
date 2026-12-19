@@ -16,5 +16,9 @@ fonts-dejavu-core
 # a bar: launchers, the open windows (minimized ones come back from here), clock
 waybar
 
-# a very light web browser (little JavaScript: many modern sites will not work)
-netsurf-gtk
+# web browser: a full one. A very light browser (NetSurf, 90 MB) was tried
+# first and was too limited for today's sites; Firefox costs about 310 MB.
+firefox-esr
+
+# lets the bar bring an open program to the front instead of starting another
+wlrctl

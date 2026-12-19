@@ -48,12 +48,12 @@ case "$profile" in
         finish
         ;;
     desktop)
-        TOUR_HOLD=25 boot 5
+        TOUR_HOLD=45 boot 5
         hmp shot "$shots/desktop-first-boot.png"; echo "saved docs/screenshots/desktop-first-boot.png"
         hmp type "$DISTRO_KEYBOARD" $'cat /etc/os-release; systemd-analyze\n'
         sleep 2
         hmp shot "$shots/desktop-terminal.png"; echo "saved docs/screenshots/desktop-terminal.png"
-        hmp key meta_l-b; sleep 6
+        hmp key meta_l-b; sleep 18
         hmp shot "$shots/desktop-browser.png"; echo "saved docs/screenshots/desktop-browser.png"
         finish
         ;;

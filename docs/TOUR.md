@@ -19,8 +19,12 @@ layout and the shortcuts work.
 | Profile | Kernel | Packages | Root filesystem |
 |---|---|---|---|
 | `shell` | 6.12 cloud | 130 | 216 MB |
-| `desktop` | 6.12 generic | 302 (before the bar was added) | 643 MB (685 with the bar) |
+| `desktop` | 6.12 generic | 302 | 643 MB |
 | `dms` | 6.12 generic | 486 | 1.4 GB |
+
+After that run the desktop profile got a bar and Firefox in place of
+NetSurf: it is now 968 MB and ready in about 3.7 s, and its pictures below
+are the new ones.
 
 Each build leaves `disk.img` (4 GB, sparse), `vmlinuz` and `initrd.img` in
 `out/<profile>/`.
@@ -63,8 +67,8 @@ The same commands typed in the terminal. The guest keyboard is Italian, and
 
 ![desktop: the terminal](screenshots/desktop-terminal.png)
 
-`Super+B` opens NetSurf, the very light browser. Windows, menus and the
-browser's own controls are dark.
+`Super+B` opens Firefox, translated and dark. In the bar: the two
+launchers on the left, the open windows in the middle, the clock.
 
 ![desktop: the browser](screenshots/desktop-browser.png)
 

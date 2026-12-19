@@ -182,7 +182,8 @@ A profile is a directory under `rootfs/profiles/` with:
 
 **`shell`** is the base plus the cloud kernel. 216 MB, ready in about 2.3 s.
 
-**`desktop`** is the very light graphical session. 685 MB, about 3.5 s:
+**`desktop`** is the light graphical session. 968 MB, about 3.7 s, a third of
+it the browser:
 
 - `linux-image-amd64`, the generic kernel: the cloud kernel has no graphics
   drivers at all;
@@ -190,11 +191,16 @@ A profile is a directory under `rootfs/profiles/` with:
   screen and input) when logging in;
 - `labwc`, a small Wayland window manager, `foot`, a terminal, `swaybg` for
   the wallpaper, and one font;
-- `netsurf-gtk`, a browser that adds about 90 MB where Firefox adds 390:
-  the price is little JavaScript, so many modern sites will not work;
 - `waybar`, a bar at the bottom (about 45 MB): two launchers, the open
   windows, the clock. Without it a minimized window has nowhere to come
-  back from.
+  back from;
+- `firefox-esr` (about 310 MB). NetSurf was tried first: 90 MB, but with so
+  little JavaScript that today's sites did not work. A full browser is the
+  one thing that cannot be made light;
+- `wlrctl`, 66 kB, for the launchers of the bar: `wlrctl toplevel focus
+  app_id:foot || foot` brings the terminal to the front if it is open and
+  starts it otherwise. A launcher that always starts a new copy fills the
+  screen with terminals.
 
 The dark theme is three small files in `~/.config/labwc/`: `themerc-override`
 (window borders and menus), `environment` (`GTK_THEME=Adwaita:dark` for GTK

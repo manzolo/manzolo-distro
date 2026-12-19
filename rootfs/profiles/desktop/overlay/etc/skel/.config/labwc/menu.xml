@@ -6,7 +6,7 @@
       <action name="Execute" command="foot" />
     </item>
     <item label="Web browser">
-      <action name="Execute" command="netsurf-gtk" />
+      <action name="Execute" command="firefox-esr" />
     </item>
     <separator />
     <item label="Reconfigure">

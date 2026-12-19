@@ -1,2 +1,2 @@
-# Dark theme for GTK programs (the browser).
+# Dark theme for GTK programs (the browser, the bar).
 GTK_THEME=Adwaita:dark

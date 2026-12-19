@@ -7,7 +7,7 @@
       <action name="Execute" command="foot" />
     </keybind>
     <keybind key="W-b">
-      <action name="Execute" command="netsurf-gtk" />
+      <action name="Execute" command="firefox-esr" />
     </keybind>
   </keyboard>
 </labwc_config>
