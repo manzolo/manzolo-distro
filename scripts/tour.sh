@@ -72,10 +72,13 @@ case "$profile" in
         hmp key meta_l-t; sleep 8
         hmp type "$DISTRO_KEYBOARD" $'cat /etc/os-release; systemd-analyze\n'; sleep 3
         hmp key ctrl-print; sleep 3
+        hmp type "$DISTRO_KEYBOARD" $'dms ipc call control-center open\n'; sleep 3
+        hmp key ctrl-print; sleep 3
+        hmp key esc; sleep 1
         hmp key meta_l-b; sleep 20
         hmp key ctrl-print; sleep 3
         finish
-        collect dms-welcome dms-desktop dms-launcher dms-terminal dms-browser
+        collect dms-welcome dms-desktop dms-launcher dms-terminal dms-control-center dms-browser
         ;;
     *)
         echo "no tour for profile $profile" >&2
