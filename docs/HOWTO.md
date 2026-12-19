@@ -196,7 +196,9 @@ A profile is a directory under `rootfs/profiles/` with:
 The dark theme is three small files in `~/.config/labwc/`: `themerc-override`
 (window borders and menus), `environment` (`GTK_THEME=Adwaita:dark` for GTK
 programs) and foot, which is dark already. `rc.xml` adds `Super+T` and
-`Super+B`; `menu.xml` is the right-click menu.
+`Super+B`, and takes the "minimize" button off the title bars: with no
+panel a minimized window has nowhere to come back from (Alt+Tab still
+reaches it). `menu.xml` is the right-click menu.
 
 How the session starts, with no display manager: the first virtual console
 logs the user in; `~/.bash_profile` runs `labwc` when the shell is on tty1;

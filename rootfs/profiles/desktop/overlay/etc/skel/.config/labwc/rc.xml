@@ -1,6 +1,13 @@
 <?xml version="1.0"?>
 <!-- labwc: the default keys, plus the same two shortcuts as the dms profile. -->
 <labwc_config>
+  <theme>
+    <!-- No "minimize" button: there is no panel to bring a window back from.
+         Alt+Tab still reaches every window. -->
+    <titlebar>
+      <layout>icon:max,close</layout>
+    </titlebar>
+  </theme>
   <keyboard>
     <default />
     <keybind key="W-t">
