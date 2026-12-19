@@ -22,3 +22,6 @@ firefox-esr
 
 # lets the bar bring an open program to the front instead of starting another
 wlrctl
+
+# lets the person at the screen power off and reboot without being root
+polkitd

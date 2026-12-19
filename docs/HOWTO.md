@@ -205,8 +205,12 @@ it the browser:
 The dark theme is three small files in `~/.config/labwc/`: `themerc-override`
 (window borders and menus), `environment` (`GTK_THEME=Adwaita:dark` for GTK
 programs) and foot, which is dark already. `rc.xml` adds `Super+T` and
-`Super+B`; `menu.xml` is the right-click menu. The bar is
-`~/.config/waybar/config.jsonc` and `style.css`.
+`Super+B`; `menu.xml` is the right-click menu, with reboot and power off.
+The bar is `~/.config/waybar/config.jsonc` and `style.css`; its "Power"
+button asks first, in a small terminal (`distro-power`: `p` powers off, `r`
+reboots, any other key cancels), so that a stray click turns nothing off.
+Both profiles have `polkitd`: without it only root may power off, and the
+first try on a real PC ended with typing `shutdown` in a terminal.
 
 How the session starts, with no display manager: the first virtual console
 logs the user in; `~/.bash_profile` runs `labwc` when the shell is on tty1;
@@ -314,12 +318,16 @@ rebuilt initramfs lacks one of the tools the script calls (proved by taking
 busybox away: `INITRD-MISSING=awk`, `rm`).
 
 Checked here: vtoyboot ends with success, the initramfs has those tools, and
-the finished file boots to the desktop in a UEFI virtual machine. After a kernel update inside the system,
+the finished file boots to the desktop in a UEFI virtual machine, `dms`
+included (with 3D). The `desktop` file then booted on a real PC. After a kernel update inside the system,
 vtoyboot has to run again: easier to rebuild the file.
 
-Not in the image: firmware for Wi-Fi cards and the drivers for NVIDIA cards.
-The `desktop` profile draws in software and does not care; `dms` needs
-working 3D on the PC it boots on.
+The disk file also gets the firmware of the graphics cards (AMD, Intel,
+NVIDIA, from Debian's `non-free-firmware`): without it a real PC falls back
+to a plain frame buffer, with no 3D. Wi-Fi firmware is not there: wired
+network only. On an NVIDIA card the `dms` profile runs on nouveau, the open
+driver, not on NVIDIA's own. If niri cannot start, the login does not loop:
+it stays in a shell that says why.
 
 ## Pictures that are also a test
 

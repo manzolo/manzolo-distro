@@ -7,7 +7,7 @@
     "height": 30,
     "modules-left": ["custom/terminal", "custom/browser"],
     "modules-center": ["wlr/taskbar"],
-    "modules-right": ["clock"],
+    "modules-right": ["clock", "custom/power"],
     "custom/terminal": {
         "format": "Terminal",
         "on-click": "wlrctl toplevel focus app_id:foot || foot",
@@ -24,6 +24,11 @@
         "format": "{title:.28}",
         "on-click": "minimize-raise",
         "on-click-middle": "close"
+    },
+    "custom/power": {
+        "format": "Power",
+        "on-click": "distro-power",
+        "tooltip": false
     },
     "clock": {
         "format": "{:%H:%M}",

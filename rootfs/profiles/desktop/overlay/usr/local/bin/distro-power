@@ -1,0 +1,13 @@
+#!/bin/sh
+# The "Power" button of the bar: asks in a small terminal, so that a stray
+# click turns nothing off.
+if [ "$1" != ask ]; then
+    exec foot --app-id=distro-power --title=Power --window-size-chars=44x7 "$0" ask
+fi
+printf '\n  p  power off\n  r  reboot\n\n  any other key: cancel  '
+stty -icanon -echo
+key=$(dd bs=1 count=1 2>/dev/null)
+case "$key" in
+    p|P) systemctl poweroff ;;
+    r|R) systemctl reboot ;;
+esac

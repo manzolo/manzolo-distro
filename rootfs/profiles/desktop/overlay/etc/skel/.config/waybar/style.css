@@ -10,10 +10,10 @@ window#waybar {
     background: #1e1e1e;
     color: #e6e6e6;
 }
-#custom-terminal, #custom-browser, #clock {
+#custom-terminal, #custom-browser, #custom-power, #clock {
     padding: 0 12px;
 }
-#custom-terminal:hover, #custom-browser:hover {
+#custom-terminal:hover, #custom-browser:hover, #custom-power:hover {
     background: #3a3a3a;
 }
 #taskbar button {

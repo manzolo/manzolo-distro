@@ -12,8 +12,12 @@
     <item label="Reconfigure">
       <action name="Reconfigure" />
     </item>
-    <item label="Exit">
-      <action name="Exit" />
+    <separator />
+    <item label="Reboot">
+      <action name="Execute" command="systemctl reboot" />
+    </item>
+    <item label="Power off">
+      <action name="Execute" command="systemctl poweroff" />
     </item>
   </menu>
 </openbox_menu>

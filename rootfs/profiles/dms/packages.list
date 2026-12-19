@@ -32,3 +32,6 @@ xdg-desktop-portal-gtk
 libglib2.0-bin
 gsettings-desktop-schemas
 dconf-gsettings-backend
+
+# lets the person at the screen power off and reboot without being root
+polkitd
