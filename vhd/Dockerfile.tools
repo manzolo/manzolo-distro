@@ -14,3 +14,4 @@ RUN wget -q -O /tmp/vtoyboot.iso \
  && bsdtar -xf /tmp/vtoyboot.iso -C /tmp/iso \
  && tar -xzf /tmp/iso/vtoyboot-*.tar.gz -C /extra/opt/vtoyboot --strip-components=1 \
  && rm -rf /tmp/iso /tmp/vtoyboot.iso
+COPY extra/ /extra/

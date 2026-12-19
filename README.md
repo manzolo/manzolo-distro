@@ -15,8 +15,8 @@ Debian 13 (trixie) base, three profiles to choose from at build time:
 
 | Profile | What you get | On disk | Ready after |
 |---|---|---|---|
-| `shell` | a console | 216 MB | about 2.3 s |
-| `desktop` | labwc (Wayland) with a bar, a terminal and Firefox: the light desktop | 968 MB | about 3.7 s |
+| `shell` | a console | 252 MB | about 2.2 s |
+| `desktop` | labwc (Wayland) with a bar, a terminal and Firefox: the light desktop | 995 MB | about 3.6 s |
 | `dms` | niri with DankMaterialShell, the Ptyxis terminal and Firefox | 1.4 GB | about 9 s |
 
 ![The desktop profile](docs/screenshots/desktop-browser.png)

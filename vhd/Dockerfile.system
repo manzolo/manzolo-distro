@@ -1,11 +1,12 @@
 # The profile, made ready for a real PC: the generic kernel (the cloud one of
-# the shell profile has no drivers for real hardware) and dmsetup, which
-# vtoyboot needs in the initramfs.
+# the shell profile has no drivers for real hardware), and what vtoyboot
+# needs in the initramfs: dmsetup, and busybox for the grep, awk and rm its
+# script calls (without busybox the initramfs has only the klibc tools).
 ARG BASE
 FROM ${BASE}
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      linux-image-amd64 dmsetup \
+      linux-image-amd64 dmsetup busybox \
  && cloud=$(dpkg-query -W -f '${Package}\n' 'linux-image-*cloud*' 2>/dev/null || true) \
  && if [ -n "$cloud" ]; then DEBIAN_FRONTEND=noninteractive apt-get purge -y $cloud; fi \
  && mkdir -p /etc/initramfs-tools/scripts/local-top \

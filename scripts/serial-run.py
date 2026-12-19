@@ -26,9 +26,15 @@ def wait_for(marker, timeout):
                 return marker in seen[start:]
     return False
 
+# The first "$ " can come while the boot is still printing: ask for a fresh
+# prompt and wait for that one.
 ok = wait_for(b"$ ", 180)
 if ok:
-    time.sleep(2)
+    time.sleep(3)
+    os.write(fd, b"\n")
+    ok = wait_for(b"$ ", 30)
+if ok:
+    time.sleep(1)
     os.write(fd, command.encode() + b'; echo "RUN-""DONE"\n')
     ok = wait_for(b"RUN-DONE", 600)
     os.write(fd, b"sudo poweroff\n")

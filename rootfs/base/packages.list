@@ -22,3 +22,21 @@ systemd-resolved
 sudo
 less
 nano
+
+# everyday tools: a few megabytes, and their absence is what gets noticed
+procps
+psmisc
+iputils-ping
+curl
+wget
+openssh-client
+bash-completion
+file
+htop
+rsync
+unzip
+xz-utils
+pciutils
+usbutils
+# the full set of small tools in the initramfs too (grep, awk, rm...)
+busybox

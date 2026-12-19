@@ -180,9 +180,9 @@ A profile is a directory under `rootfs/profiles/` with:
 
 `make build PROFILE=name` builds it into `out/name/`.
 
-**`shell`** is the base plus the cloud kernel. 216 MB, ready in about 2.3 s.
+**`shell`** is the base plus the cloud kernel. 252 MB, ready in about 2.2 s.
 
-**`desktop`** is the light graphical session. 968 MB, about 3.7 s, a third of
+**`desktop`** is the light graphical session. 995 MB, about 3.6 s, a third of
 it the browser:
 
 - `linux-image-amd64`, the generic kernel: the cloud kernel has no graphics
@@ -291,7 +291,7 @@ is (the name must end in `.vtoy`). UEFI only.
 What changes from the image for the VM, and why:
 
 - **the generic kernel** for every profile: the cloud one of `shell` has no
-  drivers for real hardware (`vhd/Dockerfile.system`);
+  drivers for real hardware (`vhd/Dockerfile.system`), and `dmsetup`, which vtoyboot needs;
 - **a partition table and a boot loader**: an EFI partition with GRUB as a
   single file and a three-line `grub.cfg`, then the root. All assembled in a
   container with `sfdisk`, `mkfs.vfat`, `mcopy` and `dd`: no root, no loop
@@ -305,8 +305,16 @@ What changes from the image for the VM, and why:
 - **a fixed-size VHD**: Ventoy wants neither dynamic disks nor VHDX. The
   file takes all of its size, 4 GB by default (`VHD_SIZE_MB`).
 
-Checked here: vtoyboot ends with success, and the finished file boots to the
-desktop in a UEFI virtual machine. After a kernel update inside the system,
+The first try on a real PC stopped in the initramfs: "grep: not found", then
+"awk", "rm", and no root. vtoyboot's script assumes busybox, and a system
+this small had only the klibc tools there. vtoyboot itself had ended with
+success, and the file booted in a virtual machine, where that script has
+nothing to do. So `busybox` is in the base now, and the build fails if the
+rebuilt initramfs lacks one of the tools the script calls (proved by taking
+busybox away: `INITRD-MISSING=awk`, `rm`).
+
+Checked here: vtoyboot ends with success, the initramfs has those tools, and
+the finished file boots to the desktop in a UEFI virtual machine. After a kernel update inside the system,
 vtoyboot has to run again: easier to rebuild the file.
 
 Not in the image: firmware for Wi-Fi cards and the drivers for NVIDIA cards.

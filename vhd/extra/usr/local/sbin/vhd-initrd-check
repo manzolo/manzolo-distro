@@ -1,0 +1,7 @@
+#!/bin/sh
+# What vtoyboot's boot script calls must be in the initramfs it just rebuilt.
+lsinitramfs "/boot/initrd.img-$(uname -r)" > /tmp/initrd.list
+for tool in grep awk rm dmsetup vtoydump; do
+    grep -q -E "(^|/)s?bin/$tool\$" /tmp/initrd.list || echo "INITRD-MISSING=$tool"
+done
+echo INITRD-CHECKED
