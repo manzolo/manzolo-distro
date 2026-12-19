@@ -1,0 +1,7 @@
+# The terminal as on the author's own desktop: the Ubuntu palette (aubergine).
+[org.gnome.Ptyxis.Profile]
+palette='Ubuntu'
+
+[org.gnome.Ptyxis]
+use-system-font=false
+font-name='DejaVu Sans Mono 10'

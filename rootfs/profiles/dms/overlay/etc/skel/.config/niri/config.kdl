@@ -21,7 +21,7 @@ layout {
     }
 }
 
-prefer-no-csd
+// prefer-no-csd: off, so GTK programs (Ptyxis) draw their own rounded corners
 hotkey-overlay {
     skip-at-startup
 }
