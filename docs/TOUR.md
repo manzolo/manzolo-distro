@@ -100,14 +100,17 @@ Second boot: the desktop, with the bar.
 
     make vm PROFILE=shell        # manzolo-distro-shell    (qemu:///system)
     make vm PROFILE=desktop      # manzolo-distro-desktop  (qemu:///system)
-    make vm PROFILE=dms          # manzolo-distro-dms      (qemu:///session, 3D)
 
-The tour writes into the disk image (shell history, pictures), so the three
+The tour writes into the disk image (shell history, pictures), so the
 images were built again, this time from the cache, before creating the VMs.
-All three started. The desktop one, pictured through libvirt:
+Both started. The desktop one, pictured through libvirt:
 
 ![desktop: in libvirt](screenshots/desktop-libvirt.png)
 
-The `dms` VM cannot be pictured from outside (3D acceleration), but it was
-opened and seen working in its window:
-`virt-viewer -c qemu:///session manzolo-distro-dms`.
+The `dms` profile is the exception: under libvirt its window stayed black
+on this PC (3D acceleration and the NVIDIA driver, see the HOWTO). It runs
+in QEMU's own window instead:
+
+    make run PROFILE=dms
+
+![dms: in the QEMU window](screenshots/dms-qemu-window.png)
