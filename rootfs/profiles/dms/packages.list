@@ -19,6 +19,8 @@ libegl1
 # the desktop
 niri
 dms-git
+# the shell draws SVG icons (the terminal's, many others) only with this plugin
+qt6-svg-plugins
 ptyxis
 fonts-dejavu-core
 

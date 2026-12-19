@@ -36,12 +36,19 @@ LABEL=distro-root / ext4 defaults,noatime 0 1
 EOF
 
 rm -f "$root/etc/os-release"
+# The codename of the Debian underneath stays: programs that add a repository
+# (Docker's, NVIDIA's...) name it after VERSION_CODENAME, and an empty one
+# makes a broken apt source ("Malformed entry ... (Suite)").
+codename=$(sed -n 's/^VERSION_CODENAME=//p' "$root/usr/lib/os-release")
+[ -n "$codename" ] || { echo "no VERSION_CODENAME in the Debian os-release" >&2; exit 1; }
 cat > "$root/etc/os-release" <<EOF
 PRETTY_NAME="$DISTRO_NAME $VERSION"
 NAME="$DISTRO_NAME"
 VERSION_ID="$VERSION"
 ID=$DISTRO_ID
 ID_LIKE=debian
+VERSION_CODENAME=$codename
+DEBIAN_CODENAME=$codename
 EOF
 
 # The password is set here and not in the Docker build, so that it never

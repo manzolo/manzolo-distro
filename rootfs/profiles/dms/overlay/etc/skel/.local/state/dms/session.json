@@ -1,0 +1,6 @@
+{
+  "dockPins": {
+    "dock": ["org.gnome.Ptyxis", "firefox-esr"]
+  },
+  "configVersion": 7
+}

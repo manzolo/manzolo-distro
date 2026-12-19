@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs once the shell is up: sets wallpaper and dark theme the first time, then tells
+# Runs once the shell is up: sets wallpaper, dark theme and dock the first time, then tells
 # boot-report that the desktop is ready (seconds since kernel start).
 mark="$HOME/.config/distro-wallpaper-set"
 if [ ! -e "$mark" ]; then
@@ -9,6 +9,9 @@ if [ ! -e "$mark" ]; then
     i=0
     while [ "$i" -lt 50 ]; do
         if dms ipc call wallpaper set /usr/share/backgrounds/distro/wallpaper.jpg >/dev/null 2>&1; then
+            # The dock at the bottom; its pinned apps (terminal, browser) come
+            # from ~/.local/state/dms/session.json in /etc/skel.
+            dms ipc call dock reveal >/dev/null 2>&1 || true
             touch "$mark"
             break
         fi

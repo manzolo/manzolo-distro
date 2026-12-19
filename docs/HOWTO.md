@@ -339,6 +339,15 @@ The disk file also enables Debian's `contrib` and `non-free`, where NVIDIA's
 own driver is (`nvidia-driver`). After installing it, vtoyboot's check is
 worth a run: `sudo sh /usr/local/sbin/vhd-initrd-check`.
 
+After the driver, niri came up on the boot console with no outputs ("Error
+loading resource handles ... os error 95"): Debian's NVIDIA driver leaves kernel
+mode setting off, which Wayland needs. `options nvidia-drm modeset=1 fbdev=1`
+in `/etc/modprobe.d/` fixes it; `nvidia-manager` writes it on Debian.
+
+`/etc/os-release` keeps the Debian `VERSION_CODENAME` (`pack.sh` copies it):
+without it Docker's installer wrote an apt source with an empty suite, and
+every `apt update` failed after that.
+
 The text console takes `DISTRO_KEYBOARD` too (`console-setup`, keymap compiled
 at build time): before, only the graphical session had it.
 
