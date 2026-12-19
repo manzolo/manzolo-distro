@@ -111,6 +111,12 @@ Two services are masked because they only cost time or block the boot here:
 `systemd-firstboot` (asks questions on the console) and
 `systemd-networkd-wait-online` (waits for the network before going on).
 
+A profile that installs `network-manager` (dms does: Wi-Fi and VPN from the
+panel, OpenVPN through `network-manager-openvpn`) leaves the network to
+NetworkManager instead: `build-rootfs.sh` removes `20-wired.network`,
+disables systemd-networkd and masks `NetworkManager-wait-online` for the
+same reason. Two managers on one interface fight over it.
+
 ## The first choices: distro.conf
 
     DISTRO_NAME, DISTRO_ID, DISTRO_HOSTNAME   who the distro is

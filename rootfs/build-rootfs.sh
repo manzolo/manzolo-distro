@@ -76,5 +76,15 @@ if [ "$DISTRO_AUTOLOGIN" = yes ]; then
 fi
 
 # 6. Services.
-systemctl enable systemd-networkd.service systemd-resolved.service boot-report.service
+systemctl enable systemd-resolved.service boot-report.service
 systemctl mask systemd-firstboot.service systemd-networkd-wait-online.service
+if [ -x /usr/sbin/NetworkManager ]; then
+    # A profile that installs NetworkManager (Wi-Fi and VPN from the panel)
+    # leaves the whole network to it: two managers on one interface fight.
+    rm -f /etc/systemd/network/20-wired.network
+    systemctl disable systemd-networkd.service 2>/dev/null || true
+    systemctl enable NetworkManager.service
+    systemctl mask NetworkManager-wait-online.service
+else
+    systemctl enable systemd-networkd.service
+fi

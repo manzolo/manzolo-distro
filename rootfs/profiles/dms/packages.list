@@ -23,9 +23,21 @@ dms-git
 qt6-svg-plugins
 ptyxis
 fonts-dejavu-core
+# the symbols and emoji that terminal programs print (Claude Code's arrows,
+# for one): DejaVu has neither, and they come out as empty boxes
+fonts-noto-core
+fonts-noto-color-emoji
 
-# web browser
+# web browser, and the default for links that programs open (xdg-open;
+# /etc/xdg/mimeapps.list says which one)
 firefox-esr
+xdg-utils
+
+# network: NetworkManager, so that the panel can join Wi-Fi and start a VPN;
+# with it installed build-rootfs.sh leaves the network to it instead of
+# systemd-networkd. OpenVPN is the kind of VPN its plugin adds.
+network-manager
+network-manager-openvpn
 
 # dark theme: the setting lives in gsettings, and programs read it through
 # the desktop portal (without the portal they stay light)

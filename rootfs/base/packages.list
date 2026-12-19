@@ -40,5 +40,9 @@ unzip
 xz-utils
 pciutils
 usbutils
+git
+jq
+# a second shell, for who prefers it (bash stays the login shell)
+zsh
 # the full set of small tools in the initramfs too (grep, awk, rm...)
 busybox
