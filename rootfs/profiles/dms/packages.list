@@ -28,6 +28,13 @@ fonts-dejavu-core
 fonts-noto-core
 fonts-noto-color-emoji
 
+# file manager: Thunar, the lightest of the usual ones (Nemo ~75 MB,
+# Nautilus ~140, Thunar 15). gvfs gives it the Trash (without it a delete is
+# final) and udisks2 the USB sticks in its side panel: ~50 MB in all.
+thunar
+gvfs
+udisks2
+
 # web browser, and the default for links that programs open (xdg-open;
 # /etc/xdg/mimeapps.list says which one)
 firefox-esr

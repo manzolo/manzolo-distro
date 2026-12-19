@@ -1,6 +1,1 @@
-{
-  "dockPins": {
-    "dock": ["org.gnome.Ptyxis", "firefox-esr"]
-  },
-  "configVersion": 7
-}
+{"dockPins":{"dock":["org.gnome.Ptyxis","thunar","firefox-esr"]},"configVersion":7}
