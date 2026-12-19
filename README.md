@@ -3,8 +3,9 @@
 A very small Debian-based system that boots fast and carries nothing it does
 not need, and the notes on how it is made, so that you can make your own.
 
-This is a personal project and a work in progress. Today it produces a disk
-image for virtual machines; ISO and real hardware come later.
+This is a personal project and a work in progress. It produces a disk image
+for virtual machines, a disk file that Ventoy boots on a real PC, and a live
+ISO for BIOS and UEFI.
 
 **Want to build your own?** Read [docs/HOWTO.md](docs/HOWTO.md): it explains
 every piece and what to change.
@@ -47,6 +48,7 @@ round from nothing, with the times and a picture of every phase.
     make vm              # the same image as a libvirt VM
     make vm-rm           # remove that VM
     make vhd             # a disk file that Ventoy boots on a real PC (UEFI)
+    make iso             # a live ISO: BIOS and UEFI, DVD, USB stick or Ventoy
 
 Add `PROFILE=desktop` or `PROFILE=dms` to any of them.
 
@@ -78,9 +80,8 @@ run as root.
 
 1. Diet: the initrd (17 MB for shell, 35 MB for the others), then services
    one at a time, measuring after each cut.
-2. Console keyboard layout for the `shell` profile.
-3. Bootable ISO (BIOS and UEFI) with the profile in the boot menu, then real
-   hardware.
+2. ISOs built by GitHub Actions on a tag and attached to the release.
+3. An installer that copies the live system to a disk.
 
 ## License
 

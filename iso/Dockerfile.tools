@@ -1,0 +1,8 @@
+# The workbench for "make iso": the compressed file system and a GRUB that
+# boots the same image on BIOS and UEFI machines, from a DVD or a USB stick.
+FROM debian:trixie-slim
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      squashfs-tools xorriso mtools dosfstools \
+      grub-common grub-pc-bin grub-efi-amd64-bin e2fsprogs passwd \
+ && rm -rf /var/lib/apt/lists/*

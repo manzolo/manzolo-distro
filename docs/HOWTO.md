@@ -358,6 +358,56 @@ every `apt update` failed after that.
 The text console takes `DISTRO_KEYBOARD` too (`console-setup`, keymap compiled
 at build time): before, only the graphical session had it.
 
+## A live ISO
+
+    make iso PROFILE=shell    # out/shell/iso/manzolo-shell-<version>.iso
+
+The same system, made to boot from a DVD, a USB stick written with `dd`, or
+Ventoy, on BIOS and UEFI machines, without touching the disks of the PC.
+Everything you change lives in RAM and is gone at power off.
+
+Four pieces:
+
+- `iso/Dockerfile.system`: the profile with the generic kernel, the graphics
+  firmware (as for the Ventoy disk) and `live-boot`, the part of the
+  initramfs that looks for the medium, mounts the compressed system read-only
+  and puts a layer in RAM on top (an overlay: that is why `findmnt /` says
+  `overlay`).
+- `pack.sh`, as for every other image, with `PACK_NO_DISK=1`: it leaves the
+  finished tree instead of an ext4 file.
+- `iso/assemble.sh`: `mksquashfs` (xz) into `live/filesystem.squashfs`, the
+  kernel and initramfs next to it, and `grub-mkrescue`, which makes one ISO
+  with GRUB for both firmwares that is also a valid disk (a USB stick).
+  The `fstab` of the disk image is emptied: systemd would wait for a disk
+  that a live system does not have.
+- `scripts/iso.sh` ties them together and writes the `.sha256`.
+
+The second menu entry adds `toram`: the whole system is copied into memory,
+and the stick can be pulled out.
+
+**No password in an ISO.** A published ISO cannot hide one: whoever
+downloads it would read it. With `DISTRO_PASSWORD` empty, the live user logs
+in by itself and sudo does not ask, the usual choice of live systems
+(nothing is written to the PC unless you ask for it). `make iso` refuses to
+run with a password set, unless `ISO_ALLOW_PASSWORD=1` says that the ISO
+stays with you.
+
+`scripts/iso-test.sh out/shell/iso/*.iso` boots it in QEMU as a CD-ROM,
+with BIOS and with UEFI (OVMF), and wants three answers on the serial line:
+root on `overlay`, the system `running` (no failed unit), sudo working. An
+ISO cut in half fails it. It was also booted by hand as a USB stick under
+UEFI. Sizes at 0.4.0: shell 361 MB (most of it firmware), dms 689 MB; about
+4.5 s to the shell prompt.
+
+The GRUB of the ISO is not signed: Secure Boot must be off (Ventoy has its
+own way around that).
+
+**Published by GitHub Actions.** `.github/workflows/iso.yml` runs on a tag
+`v*` that matches `VERSION`: it builds the ISO of every profile, runs
+`iso-test.sh` on the shell one and attaches the ISOs and their `.sha256` to
+the release of the tag, with `docs/RELEASE.md` as its text. So the ISO
+people download is built from the public code, not on someone's PC.
+
 ## Pictures that are also a test
 
     make tour PROFILE=dms        # docs/screenshots/dms-*.png
@@ -403,6 +453,5 @@ The tour writes into the disk image: build it again afterwards.
 
 ## Not there yet
 
-A smaller or no initrd, the console keyboard layout, a bootable ISO, real
-hardware. See the roadmap in the
-README.
+A smaller or no initrd, an installer that copies the live system to a disk,
+ISOs built and published by GitHub Actions. See the roadmap in the README.

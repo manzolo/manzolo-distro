@@ -69,6 +69,12 @@ if [ -n "${PACK_EXTRA:-}" ] && [ -d "$PACK_EXTRA" ]; then
     cp -a "$PACK_EXTRA"/. "$root"/
 fi
 
+# make iso: the tree is all the next step needs (it stays in /tmp/rootfs).
+if [ -n "${PACK_NO_DISK:-}" ]; then
+    echo "rootfs:  $(du -sh "$root" | cut -f1) in $root"
+    exit 0
+fi
+
 kernel=$(ls "$root"/boot/vmlinuz-* | sort -V | tail -n 1)
 initrd=$(ls "$root"/boot/initrd.img-* | sort -V | tail -n 1)
 cp "$kernel" /out/vmlinuz

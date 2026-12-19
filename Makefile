@@ -34,7 +34,10 @@ vm-rm: ## Stop and remove the libvirt VM for PROFILE (out/ is kept)
 vhd: ## Make out/$(PROFILE)/vhd/*.vhd.vtoy: PROFILE as a disk file that Ventoy boots on a real PC
 	@scripts/vhd.sh
 
+iso: ## Make out/$(PROFILE)/iso/*.iso: PROFILE as a live ISO for BIOS and UEFI (DVD, USB stick, Ventoy)
+	@scripts/iso.sh
+
 clean: ## Remove out/
 	rm -rf out
 
-.PHONY: help build run boot-time screenshot tour vm vm-screenshot vm-rm vhd clean
+.PHONY: help build run boot-time screenshot tour vm vm-screenshot vm-rm vhd iso clean
