@@ -1,0 +1,23 @@
+# Manzolo Distro - package list (one per line, comments allowed).
+# Everything installed with --no-install-recommends.
+
+# init and device management
+systemd-sysv
+udev
+kmod
+
+# kernel (small, virtual machines only; real hardware needs linux-image-amd64)
+linux-image-cloud-amd64
+initramfs-tools
+zstd
+
+# filesystem
+e2fsprogs
+
+# network
+iproute2
+systemd-resolved
+
+# a usable console
+less
+nano

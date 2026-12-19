@@ -1,0 +1,24 @@
+#!/bin/sh
+# Wait until systemd says the boot is finished, print the timings on the
+# console with a fixed prefix (scripts/boot-time.sh reads them), power off.
+i=0
+out=""
+while [ "$i" -lt 300 ]; do
+    if out=$(systemd-analyze time 2>/dev/null); then
+        break
+    fi
+    out=""
+    sleep 0.2
+    i=$((i + 1))
+done
+
+{
+    if [ -n "$out" ]; then
+        echo "MANZOLO-BOOT: $(printf '%s\n' "$out" | head -n 1)"
+    else
+        echo "MANZOLO-BOOT: unfinished after 60s"
+    fi
+    systemd-analyze blame 2>/dev/null | head -n 15 | sed 's/^/MANZOLO-BLAME: /'
+} > /dev/console
+
+systemctl poweroff
