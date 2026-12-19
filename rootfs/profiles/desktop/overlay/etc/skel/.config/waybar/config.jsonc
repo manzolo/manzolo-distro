@@ -1,11 +1,11 @@
-// The bar of the desktop profile: two launchers, the open windows, the clock.
+// The bar of the desktop profile: three launchers, the open windows, the clock.
 // A launcher brings its program to the front if it is already open, and
 // starts it otherwise; the middle button always starts a new one.
 {
     "layer": "top",
     "position": "bottom",
     "height": 30,
-    "modules-left": ["custom/terminal", "custom/browser"],
+    "modules-left": ["custom/terminal", "custom/browser", "custom/editor"],
     "modules-center": ["wlr/taskbar"],
     "modules-right": ["clock", "custom/power"],
     "custom/terminal": {
@@ -18,6 +18,12 @@
         "format": "Browser",
         "on-click": "wlrctl toplevel focus app_id:firefox-esr || firefox-esr",
         "on-click-middle": "firefox-esr",
+        "tooltip": false
+    },
+    "custom/editor": {
+        "format": "Editor",
+        "on-click": "wlrctl toplevel focus app_id:it.manzolo.Notepad || manzolo-notepad",
+        "on-click-middle": "manzolo-notepad",
         "tooltip": false
     },
     "wlr/taskbar": {

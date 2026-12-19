@@ -20,6 +20,10 @@ waybar
 # first and was too limited for today's sites; Firefox costs about 310 MB.
 firefox-esr
 
+# text editor: the author's own, from his repository (apt/manzolo.sources in
+# base): GTK3 and nothing else, about 140 KB installed plus GTK itself
+manzolo-notepad
+
 # lets the bar bring an open program to the front instead of starting another
 wlrctl
 

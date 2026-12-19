@@ -35,6 +35,10 @@ thunar
 gvfs
 udisks2
 
+# text editor: the author's own, from his repository (apt/manzolo.sources in
+# base), and the default for text files
+manzolo-notepad
+
 # web browser, and the default for links that programs open (xdg-open;
 # /etc/xdg/mimeapps.list says which one)
 firefox-esr
