@@ -49,6 +49,16 @@ echo "LANG=$DISTRO_LANG" > /etc/locale.conf
 ln -sf "/usr/share/zoneinfo/$DISTRO_TIMEZONE" /etc/localtime
 echo "$DISTRO_TIMEZONE" > /etc/timezone
 echo "export XKB_DEFAULT_LAYOUT=$DISTRO_KEYBOARD" > /etc/profile.d/keyboard.sh
+# The text console too (console-setup reads this file at boot); the keymap is
+# compiled now, so the boot does not have to.
+cat > /etc/default/keyboard <<KEYBOARD_END
+XKBMODEL=pc105
+XKBLAYOUT=$DISTRO_KEYBOARD
+XKBVARIANT=
+XKBOPTIONS=
+BACKSPACE=guess
+KEYBOARD_END
+setupcon --force --save-only
 
 # 5. The profile's own steps, then the user: after the overlays and the
 #    profile, so that /etc/skel is complete.

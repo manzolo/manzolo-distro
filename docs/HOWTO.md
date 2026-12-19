@@ -329,6 +329,19 @@ network only. On an NVIDIA card the `dms` profile runs on nouveau, the open
 driver, not on NVIDIA's own. If niri cannot start, the login does not loop:
 it stays in a shell that says why.
 
+The first real try of `dms` (an RTX 3080 Ti) stopped in that shell, and Ctrl+D,
+which logs in again, brought the desktop up. At the first login nouveau was
+still loading its firmware: there was only the boot frame buffer, with no
+render node, and niri needs one. So `.bash_profile` now waits for
+`/dev/dri/renderD*` (up to 15 s) and tries a second time if niri fails anyway.
+
+The disk file also enables Debian's `contrib` and `non-free`, where NVIDIA's
+own driver is (`nvidia-driver`). After installing it, vtoyboot's check is
+worth a run: `sudo sh /usr/local/sbin/vhd-initrd-check`.
+
+The text console takes `DISTRO_KEYBOARD` too (`console-setup`, keymap compiled
+at build time): before, only the graphical session had it.
+
 ## Pictures that are also a test
 
     make tour PROFILE=dms        # docs/screenshots/dms-*.png

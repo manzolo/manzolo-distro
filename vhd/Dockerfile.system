@@ -6,7 +6,8 @@ ARG BASE
 FROM ${BASE}
 # Graphics cards want their firmware (Debian keeps it in non-free-firmware):
 # without it a real PC falls back to a plain frame buffer, with no 3D.
-RUN sed -i 's/^Components: main$/Components: main non-free-firmware/' /etc/apt/sources.list.d/debian.sources \
+# contrib and non-free too, so that the NVIDIA driver can be installed later.
+RUN sed -i 's/^Components: main$/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources \
  && apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       linux-image-amd64 dmsetup busybox \

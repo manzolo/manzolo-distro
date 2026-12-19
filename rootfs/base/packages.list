@@ -22,6 +22,8 @@ systemd-resolved
 sudo
 less
 nano
+# the keyboard layout of the text console (DISTRO_KEYBOARD)
+console-setup
 
 # everyday tools: a few megabytes, and their absence is what gets noticed
 procps
