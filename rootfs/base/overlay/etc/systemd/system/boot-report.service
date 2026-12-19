@@ -1,0 +1,11 @@
+[Unit]
+Description=Print boot time on the console and power off (only with distro.bootreport on the kernel command line)
+ConditionKernelCommandLine=distro.bootreport
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/boot-report
+
+[Install]
+WantedBy=multi-user.target

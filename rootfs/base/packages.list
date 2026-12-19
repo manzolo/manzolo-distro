@@ -1,4 +1,4 @@
-# Manzolo Distro - package list (one per line, comments allowed).
+# The distro is this package list (one per line, comments allowed).
 # Everything installed with --no-install-recommends.
 
 # init and device management

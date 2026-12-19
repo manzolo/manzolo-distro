@@ -14,11 +14,11 @@ done
 
 {
     if [ -n "$out" ]; then
-        echo "MANZOLO-BOOT: $(printf '%s\n' "$out" | head -n 1)"
+        echo "DISTRO-BOOT: $(printf '%s\n' "$out" | head -n 1)"
     else
-        echo "MANZOLO-BOOT: unfinished after 60s"
+        echo "DISTRO-BOOT: unfinished after 60s"
     fi
-    systemd-analyze blame 2>/dev/null | head -n 15 | sed 's/^/MANZOLO-BLAME: /'
+    systemd-analyze blame 2>/dev/null | head -n 15 | sed 's/^/DISTRO-BLAME: /'
 } > /dev/console
 
 systemctl poweroff

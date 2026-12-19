@@ -33,19 +33,20 @@ if [[ "${1:-}" == "--parse" ]]; then
     exit
 fi
 
-budget=${1:-$(cat "$here/BOOT_BUDGET_MS")}
-log="$here/out/boot.log"
+profile=${PROFILE:-shell}
+budget=${1:-$(cat "$here/rootfs/profiles/$profile/BOOT_BUDGET_MS")}
+log="$here/out/$profile/boot.log"
 
 "$here/scripts/qemu.sh" report || true
 
-line=$(grep -a -m1 'MANZOLO-BOOT: ' "$log" 2>/dev/null | tr -d '\r' || true)
+line=$(grep -a -m1 'DISTRO-BOOT: ' "$log" 2>/dev/null | tr -d '\r' || true)
 if [[ -z "$line" ]] || ! ms=$(total_of "$line"); then
     echo "no boot time measured (see $log)" >&2
     exit 2
 fi
 
-echo "${line#*MANZOLO-BOOT: }"
-grep -a 'MANZOLO-BLAME: ' "$log" | tr -d '\r' | sed 's/.*MANZOLO-BLAME: /  /'
+echo "${line#*DISTRO-BOOT: }"
+grep -a 'DISTRO-BLAME: ' "$log" | tr -d '\r' | sed 's/.*DISTRO-BLAME: /  /'
 echo
 if (( ms <= budget )); then
     echo "OK: ${ms} ms, budget ${budget} ms"
