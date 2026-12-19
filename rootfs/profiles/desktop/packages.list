@@ -13,5 +13,8 @@ foot
 swaybg
 fonts-dejavu-core
 
+# a bar: launchers, the open windows (minimized ones come back from here), clock
+waybar
+
 # a very light web browser (little JavaScript: many modern sites will not work)
 netsurf-gtk

@@ -19,7 +19,7 @@ layout and the shortcuts work.
 | Profile | Kernel | Packages | Root filesystem |
 |---|---|---|---|
 | `shell` | 6.12 cloud | 130 | 216 MB |
-| `desktop` | 6.12 generic | 302 | 643 MB |
+| `desktop` | 6.12 generic | 302 (before the bar was added) | 643 MB (685 with the bar) |
 | `dms` | 6.12 generic | 486 | 1.4 GB |
 
 Each build leaves `disk.img` (4 GB, sparse), `vmlinuz` and `initrd.img` in
@@ -54,7 +54,7 @@ The text console, the user logged in by itself, and two commands typed in.
 
     make tour PROFILE=desktop
 
-First boot: labwc, the wallpaper, one terminal.
+First boot: labwc, the wallpaper, the bar at the bottom, one terminal.
 
 ![desktop: first boot](screenshots/desktop-first-boot.png)
 
@@ -104,5 +104,6 @@ All three started. The desktop one, pictured through libvirt:
 
 ![desktop: in libvirt](screenshots/desktop-libvirt.png)
 
-The `dms` VM cannot be pictured from outside (3D acceleration): open it with
+The `dms` VM cannot be pictured from outside (3D acceleration), but it was
+opened and seen working in its window:
 `virt-viewer -c qemu:///session manzolo-distro-dms`.

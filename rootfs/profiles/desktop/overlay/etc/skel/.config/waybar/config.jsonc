@@ -1,0 +1,27 @@
+// The bar of the desktop profile: two launchers, the open windows, the clock.
+{
+    "layer": "top",
+    "position": "bottom",
+    "height": 30,
+    "modules-left": ["custom/terminal", "custom/browser", "wlr/taskbar"],
+    "modules-right": ["clock"],
+    "custom/terminal": {
+        "format": "Terminal",
+        "on-click": "foot",
+        "tooltip": false
+    },
+    "custom/browser": {
+        "format": "Browser",
+        "on-click": "netsurf-gtk",
+        "tooltip": false
+    },
+    "wlr/taskbar": {
+        "format": "{title:.28}",
+        "on-click": "minimize-raise",
+        "on-click-middle": "close"
+    },
+    "clock": {
+        "format": "{:%H:%M}",
+        "tooltip-format": "{:%A %d %B %Y}"
+    }
+}

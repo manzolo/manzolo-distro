@@ -45,7 +45,11 @@ case "${1:-}" in
         if [[ -e "$here/rootfs/profiles/$profile/GRAPHICAL" ]]; then
             display=(--graphics spice --video virtio)
             if [[ $needs_3d == yes ]]; then
-                display=(--graphics spice,gl.enable=yes,listen=none --video virtio,accel3d=yes)
+                # Two displays, in this order: spice is what the viewer opens,
+                # egl-headless is where the 3D is computed. With spice's own
+                # OpenGL the window stayed black here (NVIDIA driver); with
+                # egl-headless first, the viewer refuses to connect.
+                display=(--graphics spice --graphics egl-headless --video virtio,accel3d=yes)
             fi
         fi
         virt-install --connect "$uri" --name "$name" \

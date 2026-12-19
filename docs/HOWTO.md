@@ -182,7 +182,7 @@ A profile is a directory under `rootfs/profiles/` with:
 
 **`shell`** is the base plus the cloud kernel. 216 MB, ready in about 2.3 s.
 
-**`desktop`** is the very light graphical session. 643 MB, about 3.5 s:
+**`desktop`** is the very light graphical session. 685 MB, about 3.5 s:
 
 - `linux-image-amd64`, the generic kernel: the cloud kernel has no graphics
   drivers at all;
@@ -191,14 +191,16 @@ A profile is a directory under `rootfs/profiles/` with:
 - `labwc`, a small Wayland window manager, `foot`, a terminal, `swaybg` for
   the wallpaper, and one font;
 - `netsurf-gtk`, a browser that adds about 90 MB where Firefox adds 390:
-  the price is little JavaScript, so many modern sites will not work.
+  the price is little JavaScript, so many modern sites will not work;
+- `waybar`, a bar at the bottom (about 45 MB): two launchers, the open
+  windows, the clock. Without it a minimized window has nowhere to come
+  back from.
 
 The dark theme is three small files in `~/.config/labwc/`: `themerc-override`
 (window borders and menus), `environment` (`GTK_THEME=Adwaita:dark` for GTK
 programs) and foot, which is dark already. `rc.xml` adds `Super+T` and
-`Super+B`, and takes the "minimize" button off the title bars: with no
-panel a minimized window has nowhere to come back from (Alt+Tab still
-reaches it). `menu.xml` is the right-click menu.
+`Super+B`; `menu.xml` is the right-click menu. The bar is
+`~/.config/waybar/config.jsonc` and `style.css`.
 
 How the session starts, with no display manager: the first virtual console
 logs the user in; `~/.bash_profile` runs `labwc` when the shell is on tty1;
@@ -294,6 +296,10 @@ The tour writes into the disk image: build it again afterwards.
   configuration files from there, ship your own.
 - A shell heredoc inside another one must use a different end word, or the
   outer one ends early (met while writing these very scripts).
+- A libvirt VM with 3D needs two displays in the right order: `spice` first
+  (what the viewer opens) and `egl-headless` second (where the 3D is
+  computed). Tried the other ways: spice with its own OpenGL gave a black
+  window, and with `egl-headless` first the viewer refused to connect.
 - A picture taken too early lies: on its second boot the `dms` session says
   "ready" before the shell has painted, and the screenshot was plain grey.
 - Boot times vary: out of six boots, five were between 2.0 and 2.2 s and one
