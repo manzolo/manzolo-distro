@@ -45,10 +45,10 @@ case "${1:-}" in
         if [[ -e "$here/rootfs/profiles/$profile/GRAPHICAL" ]]; then
             display=(--graphics spice --video virtio)
             if [[ $needs_3d == yes ]]; then
-                # Two displays: spice is what the viewer opens, egl-headless
-                # is where the 3D is computed. On the PC this was written on
-                # (NVIDIA driver) the guest draws but the window stays black,
-                # whatever the combination: there, use "make run" instead.
+                # Two displays, in this order: spice is what the viewer opens,
+                # egl-headless is where the 3D is computed (the way that works
+                # with the NVIDIA driver too). With egl-headless first, the
+                # viewer refuses to connect.
                 display=(--graphics spice --graphics egl-headless --video virtio,accel3d=yes)
             fi
         fi
@@ -61,9 +61,9 @@ case "${1:-}" in
         echo "created: $name ($uri)"
         echo "console: virsh -c $uri console $name"
         echo "window:  virt-viewer -c $uri $name      (or virt-manager)"
-        if [[ $needs_3d == yes ]]; then
-            echo "note:    if that window stays black, the host cannot hand 3D to libvirt:"
-            echo "         make vm-rm PROFILE=$profile && make run PROFILE=$profile"
+        if [[ $uri == qemu:///session ]]; then
+            echo "virt-manager lists only the system connection until you add this one:"
+            echo "         virt-manager --connect $uri --show-domain-console $name"
         fi
         ;;
     remove)

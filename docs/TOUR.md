@@ -107,10 +107,9 @@ Both started. The desktop one, pictured through libvirt:
 
 ![desktop: in libvirt](screenshots/desktop-libvirt.png)
 
-The `dms` profile is the exception: under libvirt its window stayed black
-on this PC (3D acceleration and the NVIDIA driver, see the HOWTO). It runs
-in QEMU's own window instead:
+The `dms` VM lives in the user connection, because of the 3D:
 
-    make run PROFILE=dms
+    make vm PROFILE=dms          # manzolo-distro-dms      (qemu:///session, 3D)
+    virt-manager --connect qemu:///session --show-domain-console manzolo-distro-dms
 
-![dms: in the QEMU window](screenshots/dms-qemu-window.png)
+![dms: in virt-manager](screenshots/dms-libvirt.png)

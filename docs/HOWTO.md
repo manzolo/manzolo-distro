@@ -269,17 +269,17 @@ to `qemu:///session`: there QEMU runs as you and can reach the graphics
 card, while under the system connection it failed here with `eglInitialize
 failed`. Set `LIBVIRT_URI` to force a connection.
 
-**3D and libvirt did not get along on the PC this was written on** (NVIDIA
-driver). The VM starts and, inside, niri and the shell draw the desktop (a
-screenshot taken in the guest shows it), but the viewer's window stays
-black. Tried: spice with its own OpenGL (black), `virt-viewer --attach`
-(black), `egl-headless` before spice (the viewer refuses to connect), spice
-before `egl-headless` (black). What works there is QEMU's own window:
+A VM with 3D gets two displays, in this order: `spice`, which is what the
+viewer opens, and `egl-headless`, where the 3D is computed. It is the
+combination that works with the NVIDIA driver too. Tried and discarded:
+spice with its own OpenGL and `virt-viewer --attach` (black window),
+`egl-headless` first (the viewer refuses to connect).
 
-    make run PROFILE=dms
+**virt-manager shows only the system connection**, so a VM in
+`qemu:///session` is running and nowhere to be seen. Add the connection
+once, and it stays in the list:
 
-`make vm PROFILE=dms` still creates the VM, for hosts where it works, and
-says what to do if the window is black.
+    virt-manager --connect qemu:///session --show-domain-console manzolo-distro-dms
 
 ## Pictures that are also a test
 
@@ -312,9 +312,10 @@ The tour writes into the disk image: build it again afterwards.
   configuration files from there, ship your own.
 - A shell heredoc inside another one must use a different end word, or the
   outer one ends early (met while writing these very scripts).
-- "The VM is running" is not "you can see it": with 3D under libvirt the
-  guest was drawing and the window was black. Only a person looking at the
-  window, or a picture of the window itself, settles it.
+- "I see nothing" has more than one cause: here it was first a wrong display
+  setup (black window), then a VM living in a connection virt-manager was
+  not showing. Take a picture of the very window the person is looking at
+  before deciding what is broken.
 - A picture taken too early lies: on its second boot the `dms` session says
   "ready" before the shell has painted, and the screenshot was plain grey.
 - Boot times vary: out of six boots, five were between 2.0 and 2.2 s and one
