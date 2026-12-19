@@ -13,7 +13,8 @@ version=$(cat "$here/VERSION")
 out="$here/out/${PROFILE:-shell}"
 mkdir -p "$out"
 
-docker build --build-arg PROFILE="$profile" \
+# NO_CACHE=1 rebuilds every step, to prove the recipe from zero.
+docker build ${NO_CACHE:+--no-cache} --build-arg PROFILE="$profile" \
     --build-arg DISTRO_USER="$DISTRO_USER" --build-arg DISTRO_AUTOLOGIN="$DISTRO_AUTOLOGIN" \
     --build-arg DISTRO_LANG="$DISTRO_LANG" --build-arg DISTRO_TIMEZONE="$DISTRO_TIMEZONE" \
     --build-arg DISTRO_KEYBOARD="$DISTRO_KEYBOARD" \
@@ -28,7 +29,7 @@ docker export "$cid" | docker run --rm -i \
     -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
     -e DISTRO_NAME="$DISTRO_NAME" -e DISTRO_ID="$DISTRO_ID" -e DISTRO_HOSTNAME="$DISTRO_HOSTNAME" \
     -e DISTRO_USER="$DISTRO_USER" -e DISTRO_PASSWORD="$DISTRO_PASSWORD" \
-    -e VERSION="$version" -e IMAGE_SIZE="${IMAGE_SIZE:-2G}" \
+    -e VERSION="$version" -e IMAGE_SIZE="${IMAGE_SIZE:-4G}" \
     "$image" sh /pack.sh
 
 ls -lh "$out"

@@ -9,24 +9,29 @@ image for virtual machines; ISO and real hardware come later.
 **Want to build your own?** Read [docs/HOWTO.md](docs/HOWTO.md): it explains
 every piece and what to change.
 
-## Where it stands (0.3.0, 2026-12-19)
+## Where it stands (0.4.0, 2026-12-19)
 
 Debian 13 (trixie) base, three profiles to choose from at build time:
 
 | Profile | What you get | On disk | Ready after |
 |---|---|---|---|
-| `shell` | a console | 315 MB | about 2.2 s |
-| `desktop` | labwc (Wayland) with one terminal: the very light desktop | 683 MB | about 3.2 s |
-| `dms` | niri with DankMaterialShell and the Ptyxis terminal | 1.1 GB | about 9 s |
+| `shell` | a console | 216 MB | about 2.3 s |
+| `desktop` | labwc (Wayland), a terminal and the NetSurf browser: the very light desktop | 643 MB | about 3.5 s |
+| `dms` | niri with DankMaterialShell, the Ptyxis terminal and Firefox | 1.4 GB | about 9 s |
 
-![The desktop profile](docs/desktop.png)
+![The desktop profile](docs/screenshots/desktop-terminal.png)
 
-![The dms profile](docs/dms.png)
+![The dms profile](docs/screenshots/dms-terminal.png)
+
+**See it all, step by step, in [docs/TOUR.md](docs/TOUR.md)**: the whole
+round from nothing, with the times and a picture of every phase.
 
 - Times are measured inside the guest in QEMU/KVM, from the start of the
   kernel to a usable session. Firmware time is not included.
 - The first choices are in `distro.conf`: name, user, automatic login,
   language, time zone, keyboard.
+- Dark theme everywhere. `Super+T` is the terminal and `Super+B` the browser
+  in both graphical profiles.
 - The author's package repository is configured (nothing is installed from
   it by default): `sudo apt install ssh-manager` and friends just work.
 - By default the user has no password and logs in by itself: fine for a
@@ -38,6 +43,7 @@ Debian 13 (trixie) base, three profiles to choose from at build time:
     make run             # boot it here; leave with "sudo poweroff" or Ctrl-A X
     make boot-time       # boot headless, print the time, fail if over budget
     make screenshot      # save out/<profile>/screen.png (graphical profiles)
+    make tour            # use it through the keyboard, save docs/screenshots/
     make vm              # the same image as a libvirt VM
     make vm-rm           # remove that VM
 
@@ -65,6 +71,7 @@ run as root.
     scripts/qemu.sh              boots the image (direct kernel boot)
     scripts/boot-time.sh         measures the boot and checks the budget
     scripts/libvirt.sh           the image as a libvirt VM
+    scripts/tour.sh, hmp.py      type in the guest and take the pictures
 
 ## Roadmap
 

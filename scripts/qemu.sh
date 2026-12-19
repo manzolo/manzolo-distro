@@ -4,6 +4,7 @@
 #                     window for graphical profiles (quit: "poweroff", Ctrl-A X)
 #   qemu.sh report    headless; the guest prints its boot time and powers off
 #   qemu.sh shot      like report, and saves out/<profile>/screen.png
+#   qemu.sh monitor   headless with the QEMU monitor on a socket (for tour.sh)
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -37,6 +38,8 @@ if [[ -e "$here/rootfs/profiles/$profile/NEEDS_3D" ]]; then
 fi
 if [[ $graphical == yes ]]; then
     args+=(-vga none -device "$vga" -device virtio-keyboard-pci -device virtio-tablet-pci)
+elif [[ $mode == monitor ]]; then
+    args+=(-vga std)      # a text screen, so that the console can be pictured
 else
     args+=(-vga none)
 fi
@@ -101,8 +104,17 @@ PY2
             exit 1
         fi
         ;;
+    monitor)
+        # Headless, with the QEMU monitor on a socket: scripts/tour.sh drives
+        # it (keys, screenshots). The guest powers off by itself after
+        # TOUR_HOLD seconds from the end of its boot.
+        rm -f "$log" "$out/monitor.sock"
+        exec timeout "${BOOT_TIMEOUT:-240}" qemu-system-x86_64 "${args[@]}" \
+            -append "$cmdline distro.bootreport distro.hold=${TOUR_HOLD:-40}" \
+            -display "$headless" -monitor "unix:$out/monitor.sock,server,nowait" -serial "file:$log"
+        ;;
     *)
-        echo "usage: $0 run|report|shot" >&2
+        echo "usage: $0 run|report|shot|monitor" >&2
         exit 2
         ;;
 esac

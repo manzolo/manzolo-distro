@@ -4,7 +4,7 @@
 # Produces: /out/disk.img (ext4, whole disk), /out/vmlinuz, /out/initrd.img
 set -eu
 
-: "${IMAGE_SIZE:=2G}"
+: "${IMAGE_SIZE:=4G}"
 : "${HOST_UID:=0}"
 : "${HOST_GID:=0}"
 : "${VERSION:=dev}"
@@ -50,6 +50,9 @@ else
     echo "$DISTRO_USER ALL=(ALL) NOPASSWD: ALL" > "$root/etc/sudoers.d/distro-user"
     chmod 440 "$root/etc/sudoers.d/distro-user"
 fi
+
+# The line shown above the login prompt on a text console.
+printf '%s %s \\n \\l\n\n' "$DISTRO_NAME" "$VERSION" > "$root/etc/issue"
 
 kernel=$(ls "$root"/boot/vmlinuz-* | sort -V | tail -n 1)
 initrd=$(ls "$root"/boot/initrd.img-* | sort -V | tail -n 1)

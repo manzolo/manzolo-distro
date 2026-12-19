@@ -1,8 +1,11 @@
 #!/bin/sh
-# Runs once the shell is up: sets the wallpaper the first time, then tells
+# Runs once the shell is up: sets wallpaper and dark theme the first time, then tells
 # boot-report that the desktop is ready (seconds since kernel start).
 mark="$HOME/.config/distro-wallpaper-set"
 if [ ! -e "$mark" ]; then
+    # Dark theme for GTK programs (terminal, browser), the first time only.
+    gsettings set org.gnome.desktop.interface color-scheme prefer-dark 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark 2>/dev/null || true
     i=0
     while [ "$i" -lt 50 ]; do
         if dms ipc call wallpaper set /usr/share/backgrounds/distro/wallpaper.jpg >/dev/null 2>&1; then

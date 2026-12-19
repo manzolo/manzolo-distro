@@ -21,3 +21,14 @@ niri
 dms-git
 ptyxis
 fonts-dejavu-core
+
+# web browser
+firefox-esr
+
+# dark theme: the setting lives in gsettings, and programs read it through
+# the desktop portal (without the portal they stay light)
+xdg-desktop-portal
+xdg-desktop-portal-gtk
+libglib2.0-bin
+gsettings-desktop-schemas
+dconf-gsettings-backend

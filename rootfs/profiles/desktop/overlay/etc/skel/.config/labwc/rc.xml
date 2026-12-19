@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!-- labwc: the default keys, plus the same two shortcuts as the dms profile. -->
+<labwc_config>
+  <keyboard>
+    <default />
+    <keybind key="W-t">
+      <action name="Execute" command="foot" />
+    </keybind>
+    <keybind key="W-b">
+      <action name="Execute" command="netsurf-gtk" />
+    </keybind>
+  </keyboard>
+</labwc_config>

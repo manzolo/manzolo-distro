@@ -31,6 +31,7 @@ binds {
     Mod+Shift+Slash { show-hotkey-overlay; }
 
     Mod+T hotkey-overlay-title="Open a Terminal: ptyxis" { spawn "ptyxis"; }
+    Mod+B hotkey-overlay-title="Web browser: firefox" { spawn "firefox-esr"; }
     Mod+Space hotkey-overlay-title="Launcher" { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
     Mod+D hotkey-overlay-title="Launcher" { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
 
@@ -63,5 +64,7 @@ binds {
     Mod+V { toggle-window-floating; }
 
     Print { screenshot; }
+    Ctrl+Print { screenshot-screen; }
+    Alt+Print { screenshot-window; }
     Mod+Shift+E { quit; }
 }

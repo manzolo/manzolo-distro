@@ -19,6 +19,9 @@ boot-time: ## Boot headless, print the measured boot time, fail if over the budg
 screenshot: ## Boot a graphical profile headless and save out/$(PROFILE)/screen.png
 	@scripts/qemu.sh shot
 
+tour: ## Boot PROFILE, type in it and save the pictures of docs/screenshots/
+	@scripts/tour.sh
+
 vm: ## Create and start the libvirt VM for PROFILE (shows up in virt-manager)
 	@scripts/libvirt.sh create
 
@@ -31,4 +34,4 @@ vm-rm: ## Stop and remove the libvirt VM for PROFILE (out/ is kept)
 clean: ## Remove out/
 	rm -rf out
 
-.PHONY: help build run boot-time screenshot vm vm-screenshot vm-rm clean
+.PHONY: help build run boot-time screenshot tour vm vm-screenshot vm-rm clean

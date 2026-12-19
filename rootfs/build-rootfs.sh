@@ -24,6 +24,11 @@ extra=""
 # shellcheck disable=SC2046
 apt-get install -y --no-install-recommends \
     $(lists /tmp/base/packages.list /tmp/profile/packages.list) $extra
+# A translated Firefox, when Firefox is asked for and the language has one.
+lang=$(echo "$DISTRO_LANG" | cut -d_ -f1 | cut -d. -f1)
+if dpkg -s firefox-esr >/dev/null 2>&1 && apt-cache show "firefox-esr-l10n-$lang" >/dev/null 2>&1; then
+    apt-get install -y --no-install-recommends "firefox-esr-l10n-$lang"
+fi
 apt-get clean
 rm -rf /var/lib/apt/lists/*
 

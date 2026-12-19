@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!-- Right click on the desktop. -->
+<openbox_menu>
+  <menu id="root-menu" label="">
+    <item label="Terminal">
+      <action name="Execute" command="foot" />
+    </item>
+    <item label="Web browser">
+      <action name="Execute" command="netsurf-gtk" />
+    </item>
+    <separator />
+    <item label="Reconfigure">
+      <action name="Reconfigure" />
+    </item>
+    <item label="Exit">
+      <action name="Exit" />
+    </item>
+  </menu>
+</openbox_menu>

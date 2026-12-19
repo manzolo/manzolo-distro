@@ -180,16 +180,23 @@ A profile is a directory under `rootfs/profiles/` with:
 
 `make build PROFILE=name` builds it into `out/name/`.
 
-**`shell`** is the base plus the cloud kernel. 315 MB, ready in about 2.2 s.
+**`shell`** is the base plus the cloud kernel. 216 MB, ready in about 2.3 s.
 
-**`desktop`** is the very light graphical session. 683 MB, about 3.2 s:
+**`desktop`** is the very light graphical session. 643 MB, about 3.5 s:
 
 - `linux-image-amd64`, the generic kernel: the cloud kernel has no graphics
   drivers at all;
 - `libpam-systemd` and `dbus`, so that a normal user gets a seat (access to
   screen and input) when logging in;
 - `labwc`, a small Wayland window manager, `foot`, a terminal, `swaybg` for
-  the wallpaper, and one font.
+  the wallpaper, and one font;
+- `netsurf-gtk`, a browser that adds about 90 MB where Firefox adds 390:
+  the price is little JavaScript, so many modern sites will not work.
+
+The dark theme is three small files in `~/.config/labwc/`: `themerc-override`
+(window borders and menus), `environment` (`GTK_THEME=Adwaita:dark` for GTK
+programs) and foot, which is dark already. `rc.xml` adds `Super+T` and
+`Super+B`; `menu.xml` is the right-click menu.
 
 How the session starts, with no display manager: the first virtual console
 logs the user in; `~/.bash_profile` runs `labwc` when the shell is on tty1;
@@ -198,8 +205,8 @@ labwc's `autostart` shows the wallpaper and opens the terminal.
 card and needs no 3D.
 
 **`dms`** is niri, a scrolling Wayland compositor, with DankMaterialShell
-(bar, launcher, notifications, settings) and the Ptyxis terminal. 1.1 GB,
-about 9 s:
+(bar, launcher, notifications, settings), the Ptyxis terminal and Firefox.
+1.4 GB, about 9 s:
 
 - niri and DMS are not in Debian: they come from the DMS project's own
   repositories, added in `rootfs/profiles/dms/apt/`;
@@ -212,6 +219,12 @@ about 9 s:
   layout from `distro.conf`, `Mod+T` terminal, `Mod+Space` launcher;
 - `distro-session-ready` sets the wallpaper at the first login, through
   DMS's own command (`dms ipc call wallpaper set`).
+- `firefox-esr`, with its translation when the language of `distro.conf`
+  has one;
+- the dark theme: the setting is written with `gsettings` at the first
+  login, but programs read it through the desktop portal. Without
+  `xdg-desktop-portal` and `xdg-desktop-portal-gtk` the setting was there
+  (`prefer-dark`) and Ptyxis and Firefox stayed light.
 
 For a session, "systemd finished" is not "ready". The profile names a file in
 `/etc/distro/ready-file`; the session writes there the uptime at which it
@@ -248,6 +261,19 @@ failed` (NVIDIA driver). In virt-manager add the "user session" connection
 to see it, or open it with `virt-viewer -c qemu:///session <name>`. Set
 `LIBVIRT_URI` to force a connection.
 
+## Pictures that are also a test
+
+    make tour PROFILE=dms        # docs/screenshots/dms-*.png
+
+`scripts/tour.sh` boots a profile with the QEMU monitor on a socket and
+`scripts/hmp.py` presses keys through it (`sendkey`), as a keyboard would:
+shortcuts, text, Enter. Keys are sent by position, so the script knows which
+key gives `/` or `-` on the guest's layout. Then it takes the picture: from
+outside for `shell` and `desktop`, from inside (`Ctrl+Print` in niri, read
+back with `debugfs`) for `dms`. The result is in [TOUR.md](TOUR.md).
+
+The tour writes into the disk image: build it again afterwards.
+
 ## Traps met on the way
 
 - The files Docker leaves empty in an export (above): without the fix the
@@ -266,6 +292,8 @@ to see it, or open it with `virt-viewer -c qemu:///session <name>`. Set
   configuration files from there, ship your own.
 - A shell heredoc inside another one must use a different end word, or the
   outer one ends early (met while writing these very scripts).
+- A picture taken too early lies: on its second boot the `dms` session says
+  "ready" before the shell has painted, and the screenshot was plain grey.
 - Boot times vary: out of six boots, five were between 2.0 and 2.2 s and one
   3.0 s. Leave room in the budget or the check cries wolf.
 

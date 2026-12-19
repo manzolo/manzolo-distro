@@ -12,3 +12,6 @@ labwc
 foot
 swaybg
 fonts-dejavu-core
+
+# a very light web browser (little JavaScript: many modern sites will not work)
+netsurf-gtk
