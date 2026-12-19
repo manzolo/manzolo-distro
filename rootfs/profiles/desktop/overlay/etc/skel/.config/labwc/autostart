@@ -1,0 +1,3 @@
+# Tell boot-report when the desktop came up (seconds since kernel start).
+cut -d' ' -f1 /proc/uptime > /tmp/desktop-ready
+foot &

@@ -1,6 +1,8 @@
 #!/bin/sh
 # Wait until systemd says the boot is finished, print the timings on the
 # console with a fixed prefix (scripts/boot-time.sh reads them), power off.
+# If /etc/distro/ready-file names a file, also wait for it: the session
+# writes there the uptime at which it became usable.
 i=0
 out=""
 while [ "$i" -lt 300 ]; do
@@ -12,13 +14,29 @@ while [ "$i" -lt 300 ]; do
     i=$((i + 1))
 done
 
+ready=""
+if [ -r /etc/distro/ready-file ]; then
+    file=$(cat /etc/distro/ready-file)
+    i=0
+    while [ "$i" -lt 150 ] && [ ! -s "$file" ]; do
+        sleep 0.2
+        i=$((i + 1))
+    done
+    if [ -s "$file" ]; then ready=$(head -n 1 "$file"); else ready=never; fi
+fi
+
 {
     if [ -n "$out" ]; then
         echo "DISTRO-BOOT: $(printf '%s\n' "$out" | head -n 1)"
     else
         echo "DISTRO-BOOT: unfinished after 60s"
     fi
+    [ -n "$ready" ] && echo "DISTRO-READY: $ready"
     systemd-analyze blame 2>/dev/null | head -n 15 | sed 's/^/DISTRO-BLAME: /'
 } > /dev/console
+
+# Leave time for a screenshot when asked (distro.hold=SECONDS).
+hold=$(sed -n 's/.*distro\.hold=\([0-9]*\).*/\1/p' /proc/cmdline)
+[ -n "$hold" ] && sleep "$hold"
 
 systemctl poweroff

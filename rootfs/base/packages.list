@@ -6,8 +6,7 @@ systemd-sysv
 udev
 kmod
 
-# kernel (small, virtual machines only; real hardware needs linux-image-amd64)
-linux-image-cloud-amd64
+# early boot (the kernel itself is chosen by the profile)
 initramfs-tools
 zstd
 

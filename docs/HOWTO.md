@@ -39,11 +39,12 @@ You are logged in as root on the serial console. `poweroff` to leave.
 installs it on `debian:trixie-slim` with `--no-install-recommends`, so you get
 what you ask for and its hard dependencies, nothing more.
 
-The 15 packages of the base, and why each is there:
+The packages of the base, and why each is there (the kernel comes from
+the profile):
 
 - `systemd-sysv`, `udev`, `kmod`: init, device discovery, kernel modules.
-- `linux-image-cloud-amd64`, `initramfs-tools`, `zstd`: the kernel and the
-  small early filesystem it needs to find the disk.
+- `initramfs-tools`, `zstd`: the small early filesystem the kernel needs to
+  find the disk.
 - `e2fsprogs`: to check the ext4 root, and to create the image at build time.
 - `iproute2`, `systemd-resolved`: the `ip` command and DNS.
 - `less`, `nano`: a console you can actually work in.
@@ -98,6 +99,7 @@ connects to your terminal.
 Everything under `rootfs/base/overlay/` is copied over the root filesystem:
 
 - `etc/systemd/network/20-wired.network`: DHCP on wired interfaces;
+- `etc/locale.conf`: `LANG=C.UTF-8`, so programs handle accented letters;
 - `etc/systemd/system/*getty*.d/autologin.conf`: root logs in by itself on
   the console (a test convenience: remove it for anything real);
 - `boot-report.service` and `usr/local/sbin/boot-report`: the boot measure,
@@ -132,17 +134,49 @@ PC add seconds no distro can remove.
 Does the check really catch something? Tried: a service that sleeps 3 s,
 added on purpose, gave 5148 ms and a failure; removed, 2146 ms and a pass.
 
-## Profiles
+## Profiles: shell or desktop
 
 A profile is a directory under `rootfs/profiles/` with:
 
-- `packages.list`: packages added to the base;
+- `packages.list`: packages added to the base, **including the kernel**;
 - `BOOT_BUDGET_MS`: its boot budget;
 - `overlay/` (optional): files added or replaced;
-- `setup.sh` (optional, executable): commands run at the end of the build.
+- `setup.sh` (optional, executable): commands run at the end of the build;
+- `GRAPHICAL` (optional, empty): tells the scripts to give the VM a screen.
 
-`make build PROFILE=name` builds it into `out/name/`. Today there is only
-`shell`, which adds nothing to the base.
+`make build PROFILE=name` builds it into `out/name/`.
+
+**`shell`** is the base plus the cloud kernel. 200 MB, ready in about 2.1 s.
+
+**`desktop`** adds a minimal graphical session, 574 MB, ready in about 3.3 s:
+
+- `linux-image-amd64`, the generic kernel: the cloud kernel has no graphics
+  drivers at all;
+- `libpam-systemd` and `dbus`, so that a normal user gets a seat (access to
+  screen and input) when logging in;
+- `labwc`, a small Wayland window manager, `foot`, a terminal, and one font.
+
+How the session starts, with no display manager: `setup.sh` creates the user
+`user`; the profile's overlay makes the first virtual console log that user
+in; `~/.bash_profile` runs `labwc` when the shell is on tty1; labwc's
+`autostart` opens the terminal. `WLR_RENDERER=pixman` asks for software
+rendering, which works on any video card.
+
+For a session, "systemd finished" is not "ready". The profile names a file in
+`/etc/distro/ready-file`; the session writes there the uptime at which it
+came up, and the budget is checked against that number.
+
+    make screenshot PROFILE=desktop     # out/desktop/screen.png, no window
+
+## As a libvirt virtual machine
+
+    make vm PROFILE=desktop      # defines and starts <id>-distro-desktop
+    make vm-screenshot PROFILE=desktop
+    make vm-rm PROFILE=desktop
+
+The VM shows up in virt-manager. It boots the files in `out/<profile>/` in
+place (direct kernel boot), so after a `make build` you only restart it.
+The connection is `qemu:///system`; set `LIBVIRT_URI` for another one.
 
 ## Traps met on the way
 
@@ -150,11 +184,16 @@ A profile is a directory under `rootfs/profiles/` with:
   system boots with no hostname and no DNS.
 - On zsh, an unquoted variable is not split into words: the scripts are bash
   and use arrays for the QEMU arguments.
+- The cloud kernel boots faster but cannot drive a screen: a graphical
+  profile needs the generic kernel, and pays for it (initrd 35 MB against 17).
+- On Debian 13 the system language goes in `/etc/locale.conf`;
+  `/etc/default/locale` is not read. Without `LANG=C.UTF-8` the terminal
+  complains at every start.
 - Boot times vary: out of six boots, five were between 2.0 and 2.2 s and one
   3.0 s. Leave room in the budget or the check cries wolf.
 
 ## Not there yet
 
-Smaller or no initrd, a desktop profile, build options (keyboard, language,
-user), a libvirt VM, a bootable ISO, real hardware. See the roadmap in the
+Build options (keyboard, language, a user with a password), a smaller or no
+initrd, a bootable ISO, real hardware. See the roadmap in the
 README.

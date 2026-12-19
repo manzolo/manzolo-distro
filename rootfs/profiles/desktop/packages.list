@@ -1,0 +1,13 @@
+# Profile "desktop": a minimal Wayland session (labwc + one terminal).
+
+# kernel: the generic one, the cloud kernel has no graphics drivers
+linux-image-amd64
+
+# session: seat and device access for a normal user
+libpam-systemd
+dbus
+
+# the desktop: window manager, terminal, one font
+labwc
+foot
+fonts-dejavu-core

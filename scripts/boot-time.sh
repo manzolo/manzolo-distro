@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Boot the image headless, read the boot time the guest prints, compare it
 # with the budget. Exit 0 within budget, 1 over budget, 2 if no measure.
+# For a profile with a session (desktop) the budget applies to the moment
+# the session is ready, not to the end of systemd's startup.
 #   boot-time.sh [BUDGET_MS]
 #   boot-time.sh --parse "Startup finished in ... = 1.234s"   (prints ms)
 set -euo pipefail
@@ -46,6 +48,15 @@ if [[ -z "$line" ]] || ! ms=$(total_of "$line"); then
 fi
 
 echo "${line#*DISTRO-BOOT: }"
+ready=$(grep -a -m1 'DISTRO-READY: ' "$log" | tr -d '\r' | sed 's/.*DISTRO-READY: //' || true)
+if [[ -n "$ready" ]]; then
+    # The session reports when it became usable: that is what the budget is for.
+    if ! ms=$(to_ms "${ready}s"); then
+        echo "session never became ready (DISTRO-READY: $ready)" >&2
+        exit 2
+    fi
+    echo "session ready ${ready} s after the kernel started"
+fi
 grep -a 'DISTRO-BLAME: ' "$log" | tr -d '\r' | sed 's/.*DISTRO-BLAME: /  /'
 echo
 if (( ms <= budget )); then

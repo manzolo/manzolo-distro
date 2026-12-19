@@ -1,1 +1,4 @@
-# Profile "shell": the base system and nothing else.
+# Profile "shell": the base system on a console, nothing else.
+
+# kernel: small, for virtual machines only (no graphics, few drivers)
+linux-image-cloud-amd64

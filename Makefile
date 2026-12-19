@@ -16,7 +16,19 @@ run: ## Boot the image in QEMU on this terminal (quit: poweroff, or Ctrl-A X)
 boot-time: ## Boot headless, print the measured boot time, fail if over the budget of the profile
 	@scripts/boot-time.sh
 
+screenshot: ## Boot a graphical profile headless and save out/$(PROFILE)/screen.png
+	@scripts/qemu.sh shot
+
+vm: ## Create and start the libvirt VM for PROFILE (shows up in virt-manager)
+	@scripts/libvirt.sh create
+
+vm-screenshot: ## Save a screenshot of the running libvirt VM in out/$(PROFILE)/vm.png
+	@scripts/libvirt.sh shot
+
+vm-rm: ## Stop and remove the libvirt VM for PROFILE (out/ is kept)
+	@scripts/libvirt.sh remove
+
 clean: ## Remove out/
 	rm -rf out
 
-.PHONY: help build run boot-time clean
+.PHONY: help build run boot-time screenshot vm vm-screenshot vm-rm clean
