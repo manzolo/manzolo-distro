@@ -1,0 +1,4 @@
+Types: deb
+URIs: https://download.opensuse.org/repositories/home:/AvengeMedia:/dms-git/Debian_13/
+Suites: /
+Signed-By: /etc/apt/keyrings/dms-git.asc

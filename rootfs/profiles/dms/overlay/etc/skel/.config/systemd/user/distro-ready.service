@@ -1,0 +1,7 @@
+[Unit]
+Description=Wallpaper on first login, and tell boot-report when the desktop came up
+After=niri.service dms.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/distro-session-ready

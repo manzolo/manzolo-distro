@@ -14,9 +14,11 @@ zstd
 e2fsprogs
 
 # network
+ca-certificates
 iproute2
 systemd-resolved
 
 # a usable console
+sudo
 less
 nano

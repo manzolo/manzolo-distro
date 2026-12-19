@@ -1,0 +1,27 @@
+#!/bin/sh
+# Runs once the shell is up: sets the wallpaper the first time, then tells
+# boot-report that the desktop is ready (seconds since kernel start).
+mark="$HOME/.config/distro-wallpaper-set"
+if [ ! -e "$mark" ]; then
+    i=0
+    while [ "$i" -lt 50 ]; do
+        if dms ipc call wallpaper set /usr/share/backgrounds/distro/wallpaper.jpg >/dev/null 2>&1; then
+            touch "$mark"
+            break
+        fi
+        sleep 0.2
+        i=$((i + 1))
+    done
+fi
+cut -d' ' -f1 /proc/uptime > /tmp/desktop-ready
+
+# With 3D acceleration QEMU cannot grab the screen from outside, so for
+# "make screenshot" (distro.shot on the kernel command line) the picture is
+# taken here and read back from the disk image afterwards.
+if grep -q 'distro\.shot' /proc/cmdline; then
+    sleep 8
+    mkdir -p "$HOME/Pictures"
+    niri msg action screenshot-screen
+    sleep 2
+    sync
+fi

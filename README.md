@@ -9,47 +9,57 @@ image for virtual machines; ISO and real hardware come later.
 **Want to build your own?** Read [docs/HOWTO.md](docs/HOWTO.md): it explains
 every piece and what to change.
 
-## Where it stands (0.2.0, 2026-12-19)
+## Where it stands (0.3.0, 2026-12-19)
 
-Debian 13 (trixie) base, two profiles to choose from at build time:
+Debian 13 (trixie) base, three profiles to choose from at build time:
 
 | Profile | What you get | On disk | Ready after |
 |---|---|---|---|
-| `shell` | a root console | 200 MB | about 2.1 s |
-| `desktop` | labwc (Wayland) with one terminal, as a normal user | 574 MB | about 3.3 s |
+| `shell` | a console | 315 MB | about 2.2 s |
+| `desktop` | labwc (Wayland) with one terminal: the very light desktop | 683 MB | about 3.2 s |
+| `dms` | niri with DankMaterialShell and the Ptyxis terminal | 1.1 GB | about 9 s |
 
 ![The desktop profile](docs/desktop.png)
 
+![The dms profile](docs/dms.png)
+
 - Times are measured inside the guest in QEMU/KVM, from the start of the
-  kernel. Firmware time is not included.
-- Wired network with DHCP and DNS (systemd-networkd, systemd-resolved).
-- Logins are automatic and there is no password and no SSH: fine for a local
-  test VM, to be changed before any real use.
+  kernel to a usable session. Firmware time is not included.
+- The first choices are in `distro.conf`: name, user, automatic login,
+  language, time zone, keyboard.
+- The author's package repository is configured (nothing is installed from
+  it by default): `sudo apt install ssh-manager` and friends just work.
+- By default the user has no password and logs in by itself: fine for a
+  local test VM. Set `DISTRO_PASSWORD` in `distro.local.conf` for real use.
 
 ## Use
 
     make build           # out/shell/: disk.img, vmlinuz, initrd.img
-    make run             # boot it here; leave with "poweroff" or Ctrl-A X
+    make run             # boot it here; leave with "sudo poweroff" or Ctrl-A X
     make boot-time       # boot headless, print the time, fail if over budget
-    make vm              # the same image as a libvirt VM (virt-manager)
+    make screenshot      # save out/<profile>/screen.png (graphical profiles)
+    make vm              # the same image as a libvirt VM
     make vm-rm           # remove that VM
 
-Add `PROFILE=desktop` to any of them for the desktop. `make screenshot
-PROFILE=desktop` saves a picture of the screen without opening a window.
+Add `PROFILE=desktop` or `PROFILE=dms` to any of them.
 
 Needs Docker, QEMU and access to `/dev/kvm` (Linux host); libvirt only for
-`make vm`. Nothing is installed on the host and the build does not run as
-root.
+`make vm`. The `dms` profile also needs a host that can give 3D acceleration
+to the VM (virgl). Nothing is installed on the host and the build does not
+run as root.
 
 ## Layout
 
-    distro.conf                  name, id and hostname of the distro
+    distro.conf                  name, user, language, keyboard, ...
     VERSION
-    rootfs/Dockerfile            builds base + one profile
+    rootfs/Dockerfile            base + one profile, steps in build-rootfs.sh
+    rootfs/build-rootfs.sh       what happens inside the build, in order
     rootfs/base/packages.list    the packages every profile gets
     rootfs/base/overlay/         our files, copied over the root filesystem
+    rootfs/base/apt/             extra package repositories and their keys
+    rootfs/branding/             the wallpaper
     rootfs/profiles/<name>/      packages.list, BOOT_BUDGET_MS, and optionally
-                                 overlay/ and setup.sh
+                                 overlay/, apt/, setup.sh and marker files
     scripts/build.sh             docker build, export, pack
     scripts/pack.sh              runs in the container: tar stream -> disk.img
     scripts/qemu.sh              boots the image (direct kernel boot)
@@ -58,10 +68,9 @@ root.
 
 ## Roadmap
 
-1. Build options in `distro.conf`: keyboard, language, time zone, a user
-   with a password.
-2. Diet: the initrd (17 MB for shell, 35 MB for desktop), then services one
-   at a time, measuring after each cut.
+1. Diet: the initrd (17 MB for shell, 35 MB for the others), then services
+   one at a time, measuring after each cut.
+2. Console keyboard layout for the `shell` profile.
 3. Bootable ISO (BIOS and UEFI) with the profile in the boot menu, then real
    hardware.
 
@@ -69,3 +78,9 @@ root.
 
 MIT, see [LICENSE](LICENSE). It covers the files in this repository; the
 packages installed in the image keep their own licenses.
+
+The wallpaper (`rootfs/branding/wallpaper.jpg`) is an AI-generated picture
+made from a family photo of the author as a child, the same used in
+[Manzolo PE](https://github.com/manzolo/manzolo-pe). Whatever rights the
+author holds in it are offered under the MIT licence; it is not a licence to
+the depicted person's identity. Replace the file to use your own.

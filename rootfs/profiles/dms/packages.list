@@ -1,0 +1,23 @@
+# Profile "dms": niri (scrolling Wayland compositor) with DankMaterialShell.
+# niri and DMS come from the DMS project's repositories (apt/ next to this
+# file); the stable "dms" package is not installable on Debian 13 today, so
+# this uses the development build.
+
+# kernel: the generic one, the cloud kernel has no graphics drivers
+linux-image-amd64
+
+# session: seat, device access and a session bus for a normal user
+libpam-systemd
+dbus
+dbus-user-session
+
+# OpenGL: niri refuses software rendering, so a VM needs 3D acceleration
+# (see the NEEDS_3D marker)
+libgl1-mesa-dri
+libegl1
+
+# the desktop
+niri
+dms-git
+ptyxis
+fonts-dejavu-core

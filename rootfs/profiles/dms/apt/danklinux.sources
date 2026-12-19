@@ -1,0 +1,4 @@
+Types: deb
+URIs: https://download.opensuse.org/repositories/home:/AvengeMedia:/danklinux/Debian_13/
+Suites: /
+Signed-By: /etc/apt/keyrings/danklinux.asc

@@ -25,29 +25,34 @@ root and you do not install anything else.
 
     git clone https://github.com/manzolo/manzolo-distro mydistro
     cd mydistro
-    $EDITOR distro.conf              # name, id, hostname
+    $EDITOR distro.conf              # name, user, language, keyboard
+    cp your-picture.jpg rootfs/branding/wallpaper.jpg
+    rm rootfs/base/apt/manzolo.*     # the author's package repository
     $EDITOR rootfs/base/packages.list
     make build && make run
 
-You are logged in as root on the serial console. `poweroff` to leave.
+You are logged in on the serial console. `sudo poweroff` to leave.
 
 ## The build, step by step
 
 ### 1. The package list is the recipe
 
-`rootfs/base/packages.list` has one package per line. `rootfs/Dockerfile`
-installs it on `debian:trixie-slim` with `--no-install-recommends`, so you get
-what you ask for and its hard dependencies, nothing more.
+`rootfs/base/packages.list` has one package per line. The Dockerfile starts
+from `debian:trixie-slim` and runs `rootfs/build-rootfs.sh`, which installs
+the list with `--no-install-recommends`: you get what you ask for and its
+hard dependencies, nothing more. The script is short and in order: extra
+repositories, packages, our files, language and time zone, the user, services.
 
-The packages of the base, and why each is there (the kernel comes from
-the profile):
+The packages of the base, and why each is there (the kernel comes from the
+profile):
 
 - `systemd-sysv`, `udev`, `kmod`: init, device discovery, kernel modules.
 - `initramfs-tools`, `zstd`: the small early filesystem the kernel needs to
   find the disk.
 - `e2fsprogs`: to check the ext4 root, and to create the image at build time.
-- `iproute2`, `systemd-resolved`: the `ip` command and DNS.
-- `less`, `nano`: a console you can actually work in.
+- `iproute2`, `systemd-resolved`, `ca-certificates`: the `ip` command, DNS,
+  and trust for HTTPS package repositories.
+- `sudo`, `less`, `nano`: a console you can actually work in.
 
 ### 2. Docker is the builder, not the runtime
 
@@ -99,15 +104,41 @@ connects to your terminal.
 Everything under `rootfs/base/overlay/` is copied over the root filesystem:
 
 - `etc/systemd/network/20-wired.network`: DHCP on wired interfaces;
-- `etc/locale.conf`: `LANG=C.UTF-8`, so programs handle accented letters;
-- `etc/systemd/system/*getty*.d/autologin.conf`: root logs in by itself on
-  the console (a test convenience: remove it for anything real);
 - `boot-report.service` and `usr/local/sbin/boot-report`: the boot measure,
   see below.
 
 Two services are masked because they only cost time or block the boot here:
 `systemd-firstboot` (asks questions on the console) and
 `systemd-networkd-wait-online` (waits for the network before going on).
+
+## The first choices: distro.conf
+
+    DISTRO_NAME, DISTRO_ID, DISTRO_HOSTNAME   who the distro is
+    DISTRO_USER                               the user that is created
+    DISTRO_AUTOLOGIN=yes|no                   log that user in at boot
+    DISTRO_PASSWORD                           empty: no password, sudo does not ask
+    DISTRO_LANG                               e.g. it_IT.UTF-8 (C.UTF-8 is lighter)
+    DISTRO_TIMEZONE                           e.g. Europe/Rome
+    DISTRO_KEYBOARD                           layout of the graphical session
+
+A password does not belong in a file you publish: put it in
+`distro.local.conf`, which git ignores and which overrides `distro.conf`.
+It is applied while packing the image (`chpasswd --root`), not in the Docker
+build, so it never stays in an image layer.
+
+Not covered yet: the keyboard layout of the text console.
+
+## Your own package repository
+
+Any `*.sources` file in `rootfs/base/apt/` (or in a profile's `apt/`), with
+its key next to it as `*.asc`, is added to the system before the packages
+are installed. So a package list can ask for packages from it, and the
+finished system can `apt install` from it.
+
+`rootfs/base/apt/manzolo.sources` is the author's repository of shell tools.
+Tried on 2026-12-19 in the running image: `sudo apt install ssh-manager`
+installed version 2.8.3. It is an Ubuntu repository used from Debian: fine
+for scripts, not something to rely on for compiled packages.
 
 ## Measuring the boot, and keeping it fast
 
@@ -134,39 +165,72 @@ PC add seconds no distro can remove.
 Does the check really catch something? Tried: a service that sleeps 3 s,
 added on purpose, gave 5148 ms and a failure; removed, 2146 ms and a pass.
 
-## Profiles: shell or desktop
+## Profiles: shell, desktop, dms
 
 A profile is a directory under `rootfs/profiles/` with:
 
 - `packages.list`: packages added to the base, **including the kernel**;
 - `BOOT_BUDGET_MS`: its boot budget;
 - `overlay/` (optional): files added or replaced;
-- `setup.sh` (optional, executable): commands run at the end of the build;
-- `GRAPHICAL` (optional, empty): tells the scripts to give the VM a screen.
+- `apt/` (optional): extra package repositories, as above;
+- `setup.sh` (optional, executable): commands run in the build, before the
+  user is created;
+- marker files (optional): `GRAPHICAL` gives the VM a screen, `NEEDS_3D`
+  gives it 3D acceleration, `MEMORY_MB` holds its RAM.
 
 `make build PROFILE=name` builds it into `out/name/`.
 
-**`shell`** is the base plus the cloud kernel. 200 MB, ready in about 2.1 s.
+**`shell`** is the base plus the cloud kernel. 315 MB, ready in about 2.2 s.
 
-**`desktop`** adds a minimal graphical session, 574 MB, ready in about 3.3 s:
+**`desktop`** is the very light graphical session. 683 MB, about 3.2 s:
 
 - `linux-image-amd64`, the generic kernel: the cloud kernel has no graphics
   drivers at all;
 - `libpam-systemd` and `dbus`, so that a normal user gets a seat (access to
   screen and input) when logging in;
-- `labwc`, a small Wayland window manager, `foot`, a terminal, and one font.
+- `labwc`, a small Wayland window manager, `foot`, a terminal, `swaybg` for
+  the wallpaper, and one font.
 
-How the session starts, with no display manager: `setup.sh` creates the user
-`user`; the profile's overlay makes the first virtual console log that user
-in; `~/.bash_profile` runs `labwc` when the shell is on tty1; labwc's
-`autostart` opens the terminal. `WLR_RENDERER=pixman` asks for software
-rendering, which works on any video card.
+How the session starts, with no display manager: the first virtual console
+logs the user in; `~/.bash_profile` runs `labwc` when the shell is on tty1;
+labwc's `autostart` shows the wallpaper and opens the terminal.
+`WLR_RENDERER=pixman` asks for software rendering, which works on any video
+card and needs no 3D.
+
+**`dms`** is niri, a scrolling Wayland compositor, with DankMaterialShell
+(bar, launcher, notifications, settings) and the Ptyxis terminal. 1.1 GB,
+about 9 s:
+
+- niri and DMS are not in Debian: they come from the DMS project's own
+  repositories, added in `rootfs/profiles/dms/apt/`;
+- the stable `dms` package could not be installed on Debian 13 on 2026-12-19
+  (it depends on `libdux-qt-runtime0`, which those repositories do not carry
+  for Debian 13), so the profile uses the development build, `dms-git`;
+- `~/.bash_profile` runs `niri-session`; a link in
+  `~/.config/systemd/user/niri.service.wants/` starts DMS with it;
+- `~/.config/niri/config.kdl` is a short configuration of ours: keyboard
+  layout from `distro.conf`, `Mod+T` terminal, `Mod+Space` launcher;
+- `distro-session-ready` sets the wallpaper at the first login, through
+  DMS's own command (`dms ipc call wallpaper set`).
 
 For a session, "systemd finished" is not "ready". The profile names a file in
 `/etc/distro/ready-file`; the session writes there the uptime at which it
 came up, and the budget is checked against that number.
 
     make screenshot PROFILE=desktop     # out/desktop/screen.png, no window
+
+### 3D acceleration, and what it changes
+
+niri refuses to draw without real OpenGL (its log says `software EGL
+renderers are skipped`, and the screen stays on the text console). So a
+`NEEDS_3D` profile is booted with QEMU's `virtio-vga-gl` device, which lends
+the host's graphics card to the guest (virgl): `-display gtk,gl=on` with a
+window, `-display egl-headless` without one.
+
+With 3D on, QEMU can no longer grab the screen from outside (`screendump`
+answers `no surface`). So `make screenshot` asks the guest to take the
+picture itself (`niri msg action screenshot-screen`) and then reads the file
+straight out of the disk image with `debugfs`, without mounting it.
 
 ## As a libvirt virtual machine
 
@@ -176,7 +240,13 @@ came up, and the budget is checked against that number.
 
 The VM shows up in virt-manager. It boots the files in `out/<profile>/` in
 place (direct kernel boot), so after a `make build` you only restart it.
-The connection is `qemu:///system`; set `LIBVIRT_URI` for another one.
+
+The connection is `qemu:///system`, except for `NEEDS_3D` profiles, which go
+to `qemu:///session`: there QEMU runs as you and can reach the graphics
+card, while under the system connection it failed here with `eglInitialize
+failed` (NVIDIA driver). In virt-manager add the "user session" connection
+to see it, or open it with `virt-viewer -c qemu:///session <name>`. Set
+`LIBVIRT_URI` to force a connection.
 
 ## Traps met on the way
 
@@ -189,11 +259,18 @@ The connection is `qemu:///system`; set `LIBVIRT_URI` for another one.
 - On Debian 13 the system language goes in `/etc/locale.conf`;
   `/etc/default/locale` is not read. Without `LANG=C.UTF-8` the terminal
   complains at every start.
+- `niri-session` starts a login shell again, which reads `~/.bash_profile`
+  again, which starts `niri-session` again: without a guard variable the
+  session never comes up and nothing is logged.
+- Debian's Docker image drops `/usr/share/doc`: do not count on example
+  configuration files from there, ship your own.
+- A shell heredoc inside another one must use a different end word, or the
+  outer one ends early (met while writing these very scripts).
 - Boot times vary: out of six boots, five were between 2.0 and 2.2 s and one
   3.0 s. Leave room in the budget or the check cries wolf.
 
 ## Not there yet
 
-Build options (keyboard, language, a user with a password), a smaller or no
-initrd, a bootable ISO, real hardware. See the roadmap in the
+A smaller or no initrd, the console keyboard layout, a bootable ISO, real
+hardware. See the roadmap in the
 README.

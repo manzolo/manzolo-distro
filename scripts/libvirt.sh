@@ -12,7 +12,14 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 profile=${PROFILE:-shell}
 out="$here/out/$profile"
 name="$DISTRO_ID-distro-$profile"
-uri=${LIBVIRT_URI:-qemu:///system}
+needs_3d=no
+[[ -e "$here/rootfs/profiles/$profile/NEEDS_3D" ]] && needs_3d=yes
+# A VM with 3D runs in the user's own libvirt session: there QEMU runs as
+# you and can reach the graphics card. The system connection often cannot
+# ("eglInitialize failed"), notably with the NVIDIA driver.
+default_uri=qemu:///system
+[[ $needs_3d == yes ]] && default_uri=qemu:///session
+uri=${LIBVIRT_URI:-$default_uri}
 
 v() { virsh -c "$uri" "$@"; }
 
@@ -30,18 +37,26 @@ case "${1:-}" in
             [[ -f "$out/$f" ]] || { echo "missing out/$profile/$f: run 'make build' first" >&2; exit 1; }
         done
         remove
+        memory=1024
+        [[ -f "$here/rootfs/profiles/$profile/MEMORY_MB" ]] && memory=$(cat "$here/rootfs/profiles/$profile/MEMORY_MB")
+        network=network=default,model=virtio
+        [[ $uri == qemu:///session ]] && network=user,model=virtio
         display=(--graphics none)
         if [[ -e "$here/rootfs/profiles/$profile/GRAPHICAL" ]]; then
             display=(--graphics spice --video virtio)
+            if [[ $needs_3d == yes ]]; then
+                display=(--graphics spice,gl.enable=yes,listen=none --video virtio,accel3d=yes)
+            fi
         fi
         virt-install --connect "$uri" --name "$name" \
-            --memory 1024 --vcpus 2 --osinfo debian13 \
+            --memory "$memory" --vcpus 2 --osinfo debian13 \
             --import --disk "path=$out/disk.img,format=raw,bus=virtio" \
             --boot "kernel=$out/vmlinuz,initrd=$out/initrd.img,kernel_args=root=LABEL=distro-root rw console=ttyS0 quiet" \
-            --network network=default,model=virtio \
+            --network "$network" \
             "${display[@]}" --noautoconsole
         echo "created: $name ($uri)"
-        echo "console: virsh -c $uri console $name      window: virt-manager"
+        echo "console: virsh -c $uri console $name"
+        echo "window:  virt-viewer -c $uri $name      (or virt-manager)"
         ;;
     remove)
         remove

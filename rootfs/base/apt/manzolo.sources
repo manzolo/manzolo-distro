@@ -1,0 +1,9 @@
+# The author's own package repository (BashCollection tools: ssh-manager,
+# docker-manager, ...). Nothing is installed from it unless a package list
+# asks for it. Remove this file and its key if you do not want it.
+Types: deb
+URIs: https://ubuntu-repo.manzolo.it
+Suites: resolute
+Components: main
+Architectures: amd64
+Signed-By: /etc/apt/keyrings/manzolo-repo.asc

@@ -7,7 +7,8 @@ linux-image-amd64
 libpam-systemd
 dbus
 
-# the desktop: window manager, terminal, one font
+# the desktop: window manager, terminal, wallpaper, one font
 labwc
 foot
+swaybg
 fonts-dejavu-core

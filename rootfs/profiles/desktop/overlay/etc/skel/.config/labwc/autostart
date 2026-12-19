@@ -1,3 +1,4 @@
 # Tell boot-report when the desktop came up (seconds since kernel start).
 cut -d' ' -f1 /proc/uptime > /tmp/desktop-ready
+swaybg -i /usr/share/backgrounds/distro/wallpaper.jpg -m fill >/dev/null 2>&1 &
 foot &

@@ -11,6 +11,8 @@ set -eu
 : "${DISTRO_NAME:=My Distro}"
 : "${DISTRO_ID:=mydistro}"
 : "${DISTRO_HOSTNAME:=mydistro}"
+: "${DISTRO_USER:=user}"
+: "${DISTRO_PASSWORD:=}"
 
 root=/tmp/rootfs
 mkdir -p "$root"
@@ -39,6 +41,15 @@ VERSION_ID="$VERSION"
 ID=$DISTRO_ID
 ID_LIKE=debian
 EOF
+
+# The password is set here and not in the Docker build, so that it never
+# ends up in an image layer. Without one, sudo does not ask.
+if [ -n "$DISTRO_PASSWORD" ]; then
+    echo "$DISTRO_USER:$DISTRO_PASSWORD" | chpasswd --root "$root"
+else
+    echo "$DISTRO_USER ALL=(ALL) NOPASSWD: ALL" > "$root/etc/sudoers.d/distro-user"
+    chmod 440 "$root/etc/sudoers.d/distro-user"
+fi
 
 kernel=$(ls "$root"/boot/vmlinuz-* | sort -V | tail -n 1)
 initrd=$(ls "$root"/boot/initrd.img-* | sort -V | tail -n 1)
