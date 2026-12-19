@@ -281,6 +281,38 @@ once, and it stays in the list:
 
     virt-manager --connect qemu:///session --show-domain-console manzolo-distro-dms
 
+## On a real PC, from a Ventoy disk
+
+[Ventoy](https://www.ventoy.net) can boot a Linux that lives in a disk file,
+next to the ISOs. `make vhd PROFILE=desktop` makes that file,
+`out/desktop/vhd/manzolo-desktop.vhd.vtoy`; copy it to the Ventoy disk as it
+is (the name must end in `.vtoy`). UEFI only.
+
+What changes from the image for the VM, and why:
+
+- **the generic kernel** for every profile: the cloud one of `shell` has no
+  drivers for real hardware (`vhd/Dockerfile.system`);
+- **a partition table and a boot loader**: an EFI partition with GRUB as a
+  single file and a three-line `grub.cfg`, then the root. All assembled in a
+  container with `sfdisk`, `mkfs.vfat`, `mcopy` and `dd`: no root, no loop
+  devices (`vhd/assemble.sh`);
+- **vtoyboot**, Ventoy's script that teaches the initramfs to find a root
+  that is inside a file. It must run in the system itself, a chroot is not
+  enough: the build boots the disk once in QEMU, runs it over the serial
+  console and powers off (`scripts/serial-run.py`). Booted without UEFI on
+  purpose, so that vtoyboot touches the initramfs and leaves the boot loader
+  alone;
+- **a fixed-size VHD**: Ventoy wants neither dynamic disks nor VHDX. The
+  file takes all of its size, 4 GB by default (`VHD_SIZE_MB`).
+
+Checked here: vtoyboot ends with success, and the finished file boots to the
+desktop in a UEFI virtual machine. After a kernel update inside the system,
+vtoyboot has to run again: easier to rebuild the file.
+
+Not in the image: firmware for Wi-Fi cards and the drivers for NVIDIA cards.
+The `desktop` profile draws in software and does not care; `dms` needs
+working 3D on the PC it boots on.
+
 ## Pictures that are also a test
 
     make tour PROFILE=dms        # docs/screenshots/dms-*.png
@@ -316,6 +348,9 @@ The tour writes into the disk image: build it again afterwards.
   setup (black window), then a VM living in a connection virt-manager was
   not showing. Take a picture of the very window the person is looking at
   before deciding what is broken.
+- `tar --exclude='dev/*'` is not anchored: it also emptied every directory
+  called `dev` further down, a kernel module among them. Nothing complained
+  until `update-initramfs` ran in the guest. `--anchored`.
 - A picture taken too early lies: on its second boot the `dms` session says
   "ready" before the shell has painted, and the screenshot was plain grey.
 - Boot times vary: out of six boots, five were between 2.0 and 2.2 s and one

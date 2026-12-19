@@ -46,6 +46,7 @@ round from nothing, with the times and a picture of every phase.
     make tour            # use it through the keyboard, save docs/screenshots/
     make vm              # the same image as a libvirt VM
     make vm-rm           # remove that VM
+    make vhd             # a disk file that Ventoy boots on a real PC (UEFI)
 
 Add `PROFILE=desktop` or `PROFILE=dms` to any of them.
 

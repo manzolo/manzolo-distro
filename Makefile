@@ -31,7 +31,10 @@ vm-screenshot: ## Save a screenshot of the running libvirt VM in out/$(PROFILE)/
 vm-rm: ## Stop and remove the libvirt VM for PROFILE (out/ is kept)
 	@scripts/libvirt.sh remove
 
+vhd: ## Make out/$(PROFILE)/vhd/*.vhd.vtoy: PROFILE as a disk file that Ventoy boots on a real PC
+	@scripts/vhd.sh
+
 clean: ## Remove out/
 	rm -rf out
 
-.PHONY: help build run boot-time screenshot tour vm vm-screenshot vm-rm clean
+.PHONY: help build run boot-time screenshot tour vm vm-screenshot vm-rm vhd clean

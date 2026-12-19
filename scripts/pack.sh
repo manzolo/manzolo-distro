@@ -16,7 +16,9 @@ set -eu
 
 root=/tmp/rootfs
 mkdir -p "$root"
-tar -x -C "$root" --exclude='./dev/*' --exclude='dev/*' -f -
+# --anchored: only the top-level /dev. Without it the pattern also emptied
+# every directory called "dev" further down (a kernel module among them).
+tar -x -C "$root" --anchored --exclude='./dev/*' --exclude='dev/*' -f -
 
 # What "docker export" leaves empty or docker-specific.
 rm -f "$root/.dockerenv" "$root/usr/sbin/policy-rc.d"
@@ -53,6 +55,11 @@ fi
 
 # The line shown above the login prompt on a text console.
 printf '%s %s \\n \\l\n\n' "$DISTRO_NAME" "$VERSION" > "$root/etc/issue"
+
+# Extra files for this build only (make vhd: vtoyboot).
+if [ -n "${PACK_EXTRA:-}" ] && [ -d "$PACK_EXTRA" ]; then
+    cp -a "$PACK_EXTRA"/. "$root"/
+fi
 
 kernel=$(ls "$root"/boot/vmlinuz-* | sort -V | tail -n 1)
 initrd=$(ls "$root"/boot/initrd.img-* | sort -V | tail -n 1)

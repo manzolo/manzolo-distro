@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Make out/<profile>/vhd/<id>-<profile>.vhd.vtoy: the profile as a disk file
+# that Ventoy boots on a real PC (UEFI). Three steps:
+#   1. the profile with the generic kernel, packed in a partitioned disk
+#      (EFI partition with GRUB + root);
+#   2. one boot in QEMU to run vtoyboot inside it: it must run in the
+#      system itself, a chroot is not enough;
+#   3. raw -> fixed-size VHD, the format Ventoy wants.
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")/.." && pwd)
+. "$here/distro.conf"
+[[ -f "$here/distro.local.conf" ]] && . "$here/distro.local.conf"
+profile=${PROFILE:-shell}
+[[ -d "$here/rootfs/profiles/$profile" ]] || { echo "unknown profile: $profile" >&2; exit 1; }
+size_mb=${VHD_SIZE_MB:-4096}
+version=$(cat "$here/VERSION")
+out="$here/out/$profile/vhd"
+target="$out/$DISTRO_ID-$profile.vhd.vtoy"
+mkdir -p "$out"
+
+base="$DISTRO_ID-distro-rootfs:$profile"
+docker image inspect "$base" >/dev/null 2>&1 || PROFILE=$profile "$here/scripts/build.sh" >/dev/null
+system="$DISTRO_ID-distro-vhd:$profile"
+tools="$DISTRO_ID-distro-vhd-tools"
+docker build -q -f "$here/vhd/Dockerfile.tools" -t "$tools" "$here/vhd" >/dev/null
+docker build -q -f "$here/vhd/Dockerfile.system" --build-arg BASE="$base" -t "$system" "$here/vhd" >/dev/null
+
+echo "== 1/3 disk"
+cid=$(docker create "$system" /bin/true)
+trap 'docker rm -f "$cid" >/dev/null' EXIT
+docker export "$cid" | docker run --rm -i \
+    -v "$out:/out" \
+    -v "$here/scripts/pack.sh:/pack.sh:ro" -v "$here/vhd/assemble.sh:/assemble.sh:ro" \
+    -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
+    -e DISTRO_NAME="$DISTRO_NAME" -e DISTRO_ID="$DISTRO_ID" -e DISTRO_HOSTNAME="$DISTRO_HOSTNAME" \
+    -e DISTRO_USER="$DISTRO_USER" -e DISTRO_PASSWORD="$DISTRO_PASSWORD" \
+    -e VERSION="$version" -e IMAGE_SIZE="$((size_mb - 102))M" -e PACK_EXTRA=/extra \
+    "$tools" sh -c 'sh /pack.sh && sh /assemble.sh'
+
+echo "== 2/3 vtoyboot, inside the system"
+log="$out/vtoyboot.log"
+python3 "$here/scripts/serial-run.py" "$log" \
+    'cd /opt/vtoyboot && sudo sh vtoyboot.sh; echo "VTOYBOOT-RC=$?"; sudo rm -rf /opt/vtoyboot; sync' \
+    -- qemu-system-x86_64 -machine q35,accel=kvm -cpu host -smp 2 -m 1024 \
+        -kernel "$out/vmlinuz" -initrd "$out/initrd.img" \
+        -append "root=LABEL=distro-root rw console=ttyS0 quiet" \
+        -drive "file=$out/vhd.raw,format=raw,if=none,id=d0" -device ide-hd,drive=d0 \
+        -nic none -no-reboot -display none -monitor none -serial stdio
+grep -a -q 'VTOYBOOT-RC=0' "$log" || { echo "vtoyboot failed: see $log" >&2; exit 1; }
+echo "vtoyboot: OK"
+rm -f "$out/vmlinuz" "$out/initrd.img"
+
+echo "== 3/3 fixed VHD"
+rm -f "$target"
+qemu-img convert -f raw -O vpc -o subformat=fixed,force_size "$out/vhd.raw" "$target"
+rm -f "$out/vhd.raw"
+ls -lh "$target"
+echo "copy it to the Ventoy disk as it is: the name must end in .vtoy"
