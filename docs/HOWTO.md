@@ -307,7 +307,8 @@ What changes from the image for the VM, and why:
   purpose, so that vtoyboot touches the initramfs and leaves the boot loader
   alone;
 - **a fixed-size VHD**: Ventoy wants neither dynamic disks nor VHDX. The
-  file takes all of its size, 4 GB by default (`VHD_SIZE_MB`).
+  file takes all of its size, 32 GB by default (`VHD_SIZE_MB`): 4 GB filled up
+  after the NVIDIA driver and Docker.
 
 The first try on a real PC stopped in the initramfs: "grep: not found", then
 "awk", "rm", and no root. vtoyboot's script assumes busybox, and a system

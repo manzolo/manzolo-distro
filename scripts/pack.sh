@@ -49,6 +49,7 @@ ID=$DISTRO_ID
 ID_LIKE=debian
 VERSION_CODENAME=$codename
 DEBIAN_CODENAME=$codename
+LOGO=distro-logo
 EOF
 
 # The password is set here and not in the Docker build, so that it never

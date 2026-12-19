@@ -38,6 +38,8 @@ if [ -d /tmp/profile/overlay ]; then cp -a /tmp/profile/overlay/. /; fi
 chmod 755 /usr/local/sbin/boot-report
 if [ -e /tmp/profile/GRAPHICAL ]; then
     install -D -m 644 /tmp/branding/wallpaper.jpg /usr/share/backgrounds/distro/wallpaper.jpg
+    # The logo of the distro (LOGO= in os-release): the shell's launcher shows it
+    install -D -m 644 /tmp/branding/icon.png /usr/share/icons/hicolor/128x128/apps/distro-logo.png
 fi
 
 # 4. Language, time zone, keyboard.

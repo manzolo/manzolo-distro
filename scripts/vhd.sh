@@ -13,7 +13,7 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 [[ -f "$here/distro.local.conf" ]] && . "$here/distro.local.conf"
 profile=${PROFILE:-shell}
 [[ -d "$here/rootfs/profiles/$profile" ]] || { echo "unknown profile: $profile" >&2; exit 1; }
-size_mb=${VHD_SIZE_MB:-4096}
+size_mb=${VHD_SIZE_MB:-32768}
 version=$(cat "$here/VERSION")
 out="$here/out/$profile/vhd"
 target="$out/$DISTRO_ID-$profile.vhd.vtoy"
