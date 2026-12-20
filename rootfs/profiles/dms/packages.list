@@ -42,6 +42,11 @@ manzolo-notepad
 # (org.freedesktop.FileManager1) and has the wastebasket and the USB sticks.
 # Thunar, before it, cost 15 MB more.
 manzolo-commander
+# its player for songs and videos in the preview (free formats: ogg,
+# webm, mkv, flac, mp3; mp4/H.264 would need gstreamer1.0-libav too).
+# 0.9 MB here: the rest of GStreamer is already in
+gstreamer1.0-gtk3
+gstreamer1.0-plugins-good
 
 # web browser, and the default for links that programs open (xdg-open;
 # /etc/xdg/mimeapps.list says which one)

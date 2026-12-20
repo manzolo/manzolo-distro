@@ -46,7 +46,8 @@ and [Italian](https://github.com/manzolo/manzolo-distro/releases/download/videos
 - The graphical profiles have a login window of their own, light (greetd
   and a small GTK program, about 1.6 MB), and the author's two-panel file
   manager, [Manzolo Commander](https://github.com/manzolo/manzolo-commander),
-  with the wastebasket and USB sticks.
+  with the wastebasket, USB sticks and a small player for songs and videos
+  in its preview (free formats: ogg, webm, mkv, flac, mp3).
 - Dark theme everywhere. `Super+T` is the terminal and `Super+B` the browser
   in both graphical profiles.
 - The author's package repository is configured (nothing is installed from

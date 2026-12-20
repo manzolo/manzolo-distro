@@ -30,6 +30,11 @@ manzolo-notepad
 manzolo-commander
 gvfs
 udisks2
+# its player for songs and videos in the preview (free formats: ogg,
+# webm, mkv, flac, mp3; mp4/H.264 would need gstreamer1.0-libav too).
+# ~54 MB installed, 22 of them iso-codes
+gstreamer1.0-gtk3
+gstreamer1.0-plugins-good
 
 # lets the bar bring an open program to the front instead of starting another
 wlrctl
