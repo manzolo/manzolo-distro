@@ -1,11 +1,11 @@
-# On a tag v*: build the live ISO of every profile, boot the shell one in
+# On a tag v<version>: build the live ISO of every profile, boot the shell one in
 # QEMU (BIOS and UEFI) and attach the ISOs to the GitHub release of the tag.
 # The ISO that people download is the one built here, from the public code.
 name: iso
 
 on:
   push:
-    tags: ['v*']
+    tags: ['v[0-9]*']  # not videos-*: those releases only hold videos
   workflow_dispatch:
 
 permissions:
