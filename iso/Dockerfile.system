@@ -2,7 +2,8 @@
 # kernel (the cloud one of the shell profile has no drivers for real
 # hardware), the graphics firmware, and live-boot, the initramfs part that
 # finds the medium and mounts the compressed system with a layer in RAM on
-# top. Nothing is written to the disks of the PC.
+# top. Nothing is written to the disks of the PC, unless asked: the tools of
+# distro-install, which copies the live system to a disk.
 ARG BASE
 FROM ${BASE}
 RUN sed -i 's/^Components: main$/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources \
@@ -10,7 +11,9 @@ RUN sed -i 's/^Components: main$/Components: main contrib non-free non-free-firm
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       linux-image-amd64 live-boot \
       firmware-amd-graphics firmware-intel-graphics firmware-nvidia-graphics firmware-misc-nonfree \
+      fdisk dosfstools rsync grub2-common grub-pc-bin grub-efi-amd64-bin \
  && cloud=$(dpkg-query -W -f '${Package}\n' 'linux-image-*cloud*' 2>/dev/null || true) \
  && if [ -n "$cloud" ]; then DEBIAN_FRONTEND=noninteractive apt-get purge -y $cloud; fi \
  && update-initramfs -u -k all \
  && apt-get clean && rm -rf /var/lib/apt/lists/*
+COPY distro-install /usr/local/sbin/distro-install

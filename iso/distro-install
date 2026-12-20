@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+# distro-install: copy the live system to a disk of this PC, which then
+# boots by itself on BIOS and UEFI machines.
+#
+#   sudo distro-install                 asks for everything
+#   sudo distro-install --disk /dev/sda --hostname box \
+#        --password-file FILE --yes     asks nothing (tests, scripts)
+#
+# The WHOLE disk is erased: three partitions are made (BIOS boot, EFI,
+# system). What is copied is the system as it is on the medium, not the
+# changes made in this live session.
+set -euo pipefail
+
+usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; }
+die() { echo "distro-install: $*" >&2; exit 1; }
+say() { printf '\n==> %s\n' "$*"; }
+
+disk="" hostname="" password_file="" yes=""
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --disk) disk=${2:?}; shift 2 ;;
+        --hostname) hostname=${2:?}; shift 2 ;;
+        --password-file) password_file=${2:?}; shift 2 ;;
+        --yes) yes=1; shift ;;
+        -h|--help) usage; exit 0 ;;
+        *) usage >&2; exit 2 ;;
+    esac
+done
+
+[[ $(id -u) = 0 ]] || die "run it as root: sudo distro-install"
+medium=/run/live/medium
+system=/run/live/rootfs/filesystem.squashfs
+# Started "in RAM" (toram): the medium was let go, and with it the kernel,
+# which is kept next to the compressed system, not in it.
+grep -qw toram /proc/cmdline && [[ ! -f $medium/live/vmlinuz ]] \
+    && die "started in RAM: restart from the medium with the first entry of the menu to install"
+[[ -d $system/usr && -f $medium/live/vmlinuz ]] \
+    || die "this is not the live system started from the ISO: nothing to copy"
+
+# The disk the live system came from, never a target.
+medium_disk=$(lsblk -no PKNAME "$(findmnt -n -o SOURCE "$medium")" 2>/dev/null || true)
+[[ -n $medium_disk ]] || medium_disk=$(basename "$(findmnt -n -o SOURCE "$medium")")
+
+disks() {
+    lsblk -dn -o NAME,TYPE,SIZE,MODEL | awk -v skip="$medium_disk" \
+        '$2 == "disk" && $1 != skip && $1 !~ /^(zram|loop)/'
+}
+
+# ---- what to install on, and as whom --------------------------------------
+
+if [[ -z $disk ]]; then
+    echo "Disks of this PC:"
+    disks | awk '{ printf "  /dev/%-10s %8s  ", $1, $3; $1=$2=$3=""; print substr($0, 4) }'
+    [[ -n $(disks) ]] || die "no disk to install on"
+    read -r -p "Install on which disk (e.g. /dev/sda)? " disk
+fi
+[[ $disk = /dev/* ]] || disk=/dev/$disk
+name=$(basename "$disk")
+[[ -b $disk ]] || die "$disk is not a disk"
+disks | awk '{ print $1 }' | grep -qx "$name" \
+    || die "$disk cannot be installed on (the live medium, or not a whole disk)"
+lsblk -n -o MOUNTPOINTS "$disk" | grep -q . && die "$disk is in use (mounted): unmount it first"
+
+default_host=$(cat /etc/hostname)
+if [[ -z $hostname ]]; then
+    if [[ -n $yes ]]; then hostname=$default_host
+    else read -r -p "Name of this PC [$default_host]: " hostname; hostname=${hostname:-$default_host}
+    fi
+fi
+[[ $hostname =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$ ]] || die "not a valid name for a PC: $hostname"
+
+user=$(awk -F: '$3 == 1000 { print $1 }' "$system/etc/passwd")
+[[ -n $user ]] || die "the system has no user to give a password to"
+if [[ -n $password_file ]]; then
+    password=$(head -n 1 "$password_file")
+else
+    while :; do
+        read -r -s -p "Password for $user: " password; echo
+        read -r -s -p "Again: " again; echo
+        [[ $password = "$again" ]] && break
+        echo "They differ, once more."
+    done
+fi
+[[ -n $password ]] || die "the password cannot be empty: it is what sudo will ask"
+
+if [[ -z $yes ]]; then
+    echo
+    echo "Everything on $disk ($(lsblk -dn -o SIZE,MODEL "$disk" | xargs)) will be ERASED."
+    read -r -p "Type the name of the disk ($name) to go on: " answer
+    [[ $answer = "$name" || $answer = "$disk" ]] || die "not confirmed: nothing was written"
+fi
+
+# ---- the disk ---------------------------------------------------------------
+
+target=$(mktemp -d /run/distro-install.XXXXXX)
+cleanup() {
+    umount -R "$target" 2>/dev/null || true
+    rmdir "$target" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+say "Partitions on $disk"
+wipefs -q -a "$disk"
+sfdisk -q "$disk" <<'EOF'
+label: gpt
+size=1MiB, type=21686148-6449-6E6F-744E-656564454649, name="bios"
+size=512MiB, type=C12A7328-F81F-11D2-BA4B-00A0C93EC3B8, name="efi"
+type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="system"
+EOF
+udevadm settle
+mapfile -t parts < <(lsblk -lnp -o NAME,TYPE "$disk" | awk '$2 == "part" { print $1 }')
+[[ ${#parts[@]} = 3 ]] || die "expected three partitions on $disk, found ${#parts[@]}"
+efi=${parts[1]} root=${parts[2]}
+mkfs.vfat -F 32 -n EFI "$efi" >/dev/null
+mkfs.ext4 -q -F -L distro-root "$root"
+root_uuid=$(blkid -s UUID -o value "$root")
+efi_uuid=$(blkid -s UUID -o value "$efi")
+
+say "Copying the system ($(du -sh "$system" 2>/dev/null | cut -f1))"
+mount "$root" "$target"
+mkdir -p "$target/boot/efi"
+mount "$efi" "$target/boot/efi"
+rsync -aHAX --info=progress2 --exclude=/boot/efi "$system"/ "$target"/
+
+# The medium keeps the kernel apart (the compressed system has no /boot):
+# named as Debian names it, with the links its kernel updates move.
+kver=$(ls "$target/lib/modules" | sort -V | tail -n 1)
+[[ -n $kver ]] || die "no kernel modules in the system"
+cp "$medium/live/vmlinuz" "$target/boot/vmlinuz-$kver"
+cp "$medium/live/initrd.img" "$target/boot/initrd.img-$kver"
+ln -sfn "boot/vmlinuz-$kver" "$target/vmlinuz"
+ln -sfn "boot/initrd.img-$kver" "$target/initrd.img"
+
+say "Settings"
+cat > "$target/etc/fstab" <<EOF
+UUID=$root_uuid /         ext4 defaults,noatime 0 1
+UUID=$efi_uuid  /boot/efi vfat umask=0077       0 2
+EOF
+echo "$hostname" > "$target/etc/hostname"
+sed -i "s/^127\.0\.1\.1 .*/127.0.1.1 $hostname/" "$target/etc/hosts"
+# A machine of its own: systemd makes a new identity at the first boot.
+: > "$target/etc/machine-id"
+rm -f "$target/var/lib/dbus/machine-id"
+# The password, and sudo asks for it from now on.
+printf '%s:%s\n' "$user" "$password" | chpasswd --root "$target"
+rm -f "$target/etc/sudoers.d/distro-user"
+
+say "Boot loader (BIOS and UEFI)"
+grub-install --target=i386-pc --boot-directory="$target/boot" "$disk"
+# --removable: the path every UEFI firmware looks at, with no boot entry to
+# write in the firmware (which a live system started from BIOS cannot).
+grub-install --target=x86_64-efi --efi-directory="$target/boot/efi" \
+    --boot-directory="$target/boot" --removable --no-nvram
+name_os=$(. "$target/etc/os-release"; echo "$PRETTY_NAME")
+cat > "$target/boot/grub/grub.cfg" <<EOF
+set timeout=2
+search --no-floppy --fs-uuid --set=root $root_uuid
+menuentry "$name_os" {
+    linux /vmlinuz root=UUID=$root_uuid ro console=ttyS0 console=tty0 quiet
+    initrd /initrd.img
+}
+EOF
+
+sync
+say "Done: $disk boots $name_os. Remove the live medium and restart."

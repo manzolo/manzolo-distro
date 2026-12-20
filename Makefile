@@ -37,7 +37,10 @@ vhd: ## Make out/$(PROFILE)/vhd/*.vhd.vtoy: PROFILE as a disk file that Ventoy b
 iso: ## Make out/$(PROFILE)/iso/*.iso: PROFILE as a live ISO for BIOS and UEFI (DVD, USB stick, Ventoy)
 	@scripts/iso.sh
 
+install-test: ## Install the ISO of PROFILE on an empty disk in QEMU, then boot that disk (BIOS, UEFI)
+	@scripts/install-test.sh out/$(PROFILE)/iso/*.iso
+
 clean: ## Remove out/
 	rm -rf out
 
-.PHONY: help build run boot-time screenshot tour vm vm-screenshot vm-rm vhd iso clean
+.PHONY: help build run boot-time screenshot tour vm vm-screenshot vm-rm vhd iso install-test clean

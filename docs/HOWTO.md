@@ -408,6 +408,54 @@ own way around that).
 the release of the tag, with `docs/RELEASE.md` as its text. So the ISO
 people download is built from the public code, not on someone's PC.
 
+## Installing on a disk
+
+From the live system, on the PC that is to keep it:
+
+    sudo distro-install
+
+It lists the disks (never the medium it started from), asks for one, a name
+for the PC and the password of the user, and erases the disk only after its
+name is typed back. Then, in about a minute:
+
+- three GPT partitions: 1 MB for GRUB on BIOS machines, 512 MB of EFI
+  (FAT32), the rest ext4 (`distro-root`);
+- the system copied from `live/filesystem.squashfs` with `rsync`: the system
+  as the ISO has it, not what was changed in the live session;
+- the kernel and initramfs from the medium into `/boot`, with the `/vmlinuz`
+  and `/initrd.img` links that Debian moves at every kernel update, so the
+  GRUB menu, written once, keeps booting the newest one;
+- `fstab` by UUID, the name of the PC, an empty `machine-id` (systemd makes
+  a new one at the first boot), the password, and the end of password-less
+  sudo;
+- GRUB twice: for BIOS on the disk, and for UEFI in the path every firmware
+  looks at (`EFI/BOOT/BOOTX64.EFI`, `--removable`), so nothing has to be
+  written in the firmware's own boot list.
+
+With `--disk`, `--hostname`, `--password-file` and `--yes` it asks nothing.
+It is a script of about 160 lines: `iso/distro-install`; the ISO carries the
+few tools it needs (`fdisk`, `dosfstools`, `rsync`, GRUB for both firmwares).
+
+`scripts/install-test.sh out/shell/iso/*.iso` (or `make install-test`) does
+it in QEMU, the way a PC is installed: the ISO as a USB stick, an empty
+virtual disk next to it. It asks to install on the stick (refused, and the
+stick checked byte by byte afterwards), installs on the disk, then boots the
+disk alone with BIOS and with UEFI and wants on the serial line: root on
+ext4, `/boot/efi` mounted, the name given, the system `running`, sudo asking
+for the password and taking it. Six broken installers (no BIOS loader, no
+UEFI one, sudo left free, the name not written, no EFI line in `fstab`, no
+password) each made it fail. A seventh, with the installer's checks on the
+medium taken out, did not: the stick stayed whole anyway, because the
+system will not erase a disk that is mounted. The check is there for the
+plain message, and in case that ever changes.
+
+Started with the second menu entry (`toram`) the medium is let go, and
+with it the kernel, kept next to the compressed system: the installer says
+so and asks to restart with the first entry.
+
+Not done yet: encryption, keeping other systems on the disk (dual boot), a
+user other than the one of the image, Secure Boot.
+
 ## Pictures that are also a test
 
     make tour PROFILE=dms        # docs/screenshots/dms-*.png
@@ -453,5 +501,5 @@ The tour writes into the disk image: build it again afterwards.
 
 ## Not there yet
 
-A smaller or no initrd, an installer that copies the live system to a disk,
-ISOs built and published by GitHub Actions. See the roadmap in the README.
+A smaller or no initrd; an installer that keeps other systems on the disk.
+See the roadmap in the README.

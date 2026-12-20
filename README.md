@@ -49,6 +49,7 @@ round from nothing, with the times and a picture of every phase.
     make vm-rm           # remove that VM
     make vhd             # a disk file that Ventoy boots on a real PC (UEFI)
     make iso             # a live ISO: BIOS and UEFI, DVD, USB stick or Ventoy
+    make install-test    # install the ISO on a disk in QEMU, boot it (BIOS, UEFI)
 
 Add `PROFILE=desktop` or `PROFILE=dms` to any of them.
 
@@ -75,13 +76,16 @@ run as root.
     scripts/boot-time.sh         measures the boot and checks the budget
     scripts/libvirt.sh           the image as a libvirt VM
     scripts/tour.sh, hmp.py      type in the guest and take the pictures
+    iso/                         the live ISO, and distro-install, which copies
+                                 it to a disk
+    scripts/install-test.sh      installs the ISO in QEMU and boots the disk
 
 ## Roadmap
 
 1. Diet: the initrd (17 MB for shell, 35 MB for the others), then services
    one at a time, measuring after each cut.
-2. ISOs built by GitHub Actions on a tag and attached to the release.
-3. An installer that copies the live system to a disk.
+2. The installer (`sudo distro-install` from the live ISO, whole disk only):
+   next, keeping other systems on the disk, and encryption.
 
 ## License
 

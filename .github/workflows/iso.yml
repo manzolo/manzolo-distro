@@ -33,7 +33,7 @@ jobs:
       - name: ISO
         run: make iso PROFILE=${{ matrix.profile }}
 
-      - name: Boot test (shell, BIOS and UEFI)
+      - name: Boot and install test (shell, BIOS and UEFI)
         if: matrix.profile == 'shell'
         run: |
           sudo apt-get update -q
@@ -42,6 +42,7 @@ jobs:
             | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           scripts/iso-test.sh out/shell/iso/*.iso
+          scripts/install-test.sh out/shell/iso/*.iso
 
       - name: Attach to the release
         if: startsWith(github.ref, 'refs/tags/v')
