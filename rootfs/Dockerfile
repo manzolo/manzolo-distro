@@ -10,6 +10,9 @@ ARG DISTRO_AUTOLOGIN=yes
 ARG DISTRO_LANG=C.UTF-8
 ARG DISTRO_TIMEZONE=UTC
 ARG DISTRO_KEYBOARD=us
+# A fingerprint of the package indexes (scripts/build.sh): when a package is
+# published, the install step runs again instead of coming from the cache.
+ARG APT_STAMP=
 
 COPY base/ /tmp/base/
 COPY profiles/${PROFILE}/ /tmp/profile/

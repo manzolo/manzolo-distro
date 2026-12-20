@@ -23,7 +23,9 @@ if [[ -n "$DISTRO_PASSWORD" && -z "${ISO_ALLOW_PASSWORD:-}" ]]; then
 fi
 
 base="$DISTRO_ID-distro-rootfs:$profile"
-docker image inspect "$base" >/dev/null 2>&1 || PROFILE=$profile "$here/scripts/build.sh" >/dev/null
+# Always through build.sh: an image left from an earlier day would carry the
+# packages of that day (the cache keeps what has not changed).
+PROFILE=$profile ROOTFS_ONLY=1 "$here/scripts/build.sh" >/dev/null
 system="$DISTRO_ID-distro-iso:$profile"
 tools="$DISTRO_ID-distro-iso-tools"
 docker build -q -f "$here/iso/Dockerfile.tools" -t "$tools" "$here/iso" >/dev/null

@@ -20,7 +20,8 @@ target="$out/$DISTRO_ID-$profile.vhd.vtoy"
 mkdir -p "$out"
 
 base="$DISTRO_ID-distro-rootfs:$profile"
-docker image inspect "$base" >/dev/null 2>&1 || PROFILE=$profile "$here/scripts/build.sh" >/dev/null
+# Always through build.sh: see scripts/iso.sh.
+PROFILE=$profile ROOTFS_ONLY=1 "$here/scripts/build.sh" >/dev/null
 system="$DISTRO_ID-distro-vhd:$profile"
 tools="$DISTRO_ID-distro-vhd-tools"
 docker build -q -f "$here/vhd/Dockerfile.tools" -t "$tools" "$here/vhd" >/dev/null

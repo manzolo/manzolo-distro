@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Boot a VM whose serial console is on stdio, wait for the shell prompt,
 run one command line, power off.  serial-run.py LOG 'command' -- qemu ...
+SERIAL_LOGIN=user:password: a system that asks for it gets logged in;
+"LOGIN-ASKED" is then written to the log, for the test to see.
 """
 import os, pty, select, sys, time
 
@@ -25,6 +27,35 @@ def wait_for(marker, timeout):
             except OSError:
                 return marker in seen[start:]
     return False
+
+def wait_any(markers, timeout):
+    """The first of the markers to appear, or None."""
+    global seen
+    start = len(seen)
+    end = time.time() + timeout
+    while time.time() < end:
+        for m in markers:
+            if m in seen[start:]:
+                return m
+        ready, _, _ = select.select([fd], [], [], 0.5)
+        if ready:
+            try:
+                seen += os.read(fd, 65536)
+            except OSError:
+                return None
+    return None
+
+login = os.environ.get("SERIAL_LOGIN")
+if login:
+    user, password = login.split(":", 1)
+    first = wait_any([b"login: ", b"$ "], 180)
+    if first == b"login: ":
+        time.sleep(1)
+        os.write(fd, user.encode() + b"\n")
+        if wait_for(b"assword: ", 30):
+            time.sleep(0.5)
+            os.write(fd, password.encode() + b"\n")
+            seen += b"\nLOGIN-ASKED\n"
 
 # The first "$ " can come while the boot is still printing: ask for a fresh
 # prompt and wait for that one.

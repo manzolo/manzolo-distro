@@ -10,7 +10,7 @@ ISO for BIOS and UEFI.
 **Want to build your own?** Read [docs/HOWTO.md](docs/HOWTO.md): it explains
 every piece and what to change.
 
-## Where it stands (0.4.0, 2026-12-19)
+## Where it stands (0.5.0, 2026-12-20)
 
 Debian 13 (trixie) base, three profiles to choose from at build time:
 
@@ -26,6 +26,18 @@ Debian 13 (trixie) base, three profiles to choose from at build time:
 
 **See it all, step by step, in [docs/TOUR.md](docs/TOUR.md)**: the whole
 round from nothing, with the times and a picture of every phase.
+
+### Installing it on a PC (video, 81 s)
+
+[![Installing Manzolo Distro: the live ISO, the installer, the first start from the disk](docs/video/install-poster.jpg)](https://github.com/manzolo/manzolo-distro/releases/download/videos-1/manzolo-distro-install.en.mp4)
+
+From the live ISO, the "Install to disk" icon in the dock: choose the disk,
+a name and a password, confirm, and the system is copied; switched off and
+on again without the ISO, it starts from the disk and asks for the
+password. Filmed in QEMU by `docs/video/install-take.py`, the way a person
+would do it. With voice and subtitles in
+[English](https://github.com/manzolo/manzolo-distro/releases/download/videos-1/manzolo-distro-install.en.mp4)
+and [Italian](https://github.com/manzolo/manzolo-distro/releases/download/videos-1/manzolo-distro-install.it.mp4).
 
 - Times are measured inside the guest in QEMU/KVM, from the start of the
   kernel to a usable session. Firmware time is not included.
@@ -78,14 +90,17 @@ run as root.
     scripts/tour.sh, hmp.py      type in the guest and take the pictures
     iso/                         the live ISO, and distro-install, which copies
                                  it to a disk
+    iso/gui/                     its graphical face (GTK 3, C), with its test
     scripts/install-test.sh      installs the ISO in QEMU and boots the disk
+    docs/video/                  the installation filmed: the take and the cut
 
 ## Roadmap
 
 1. Diet: the initrd (17 MB for shell, 35 MB for the others), then services
    one at a time, measuring after each cut.
-2. The installer (`sudo distro-install` from the live ISO, whole disk only):
-   next, keeping other systems on the disk, and encryption.
+2. The installer ("Install to disk" in the live system, or
+   `sudo distro-install`; whole disk only): next, keeping other systems on
+   the disk, encryption, Secure Boot.
 
 ## License
 

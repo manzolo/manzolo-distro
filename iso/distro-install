@@ -5,23 +5,33 @@
 #   sudo distro-install                 asks for everything
 #   sudo distro-install --disk /dev/sda --hostname box \
 #        --password-file FILE --yes     asks nothing (tests, scripts)
+#   sudo distro-install --list          the disks it can install on, one a
+#                                       line: name, size, model, in use (0/1), id
+#   --expect-id ID    refuse if the disk is no longer the one listed with ID
+#   --autologin       keep the automatic login of the live system (without it,
+#                     the installed system asks for the password at start)
 #
 # The WHOLE disk is erased: three partitions are made (BIOS boot, EFI,
 # system). What is copied is the system as it is on the medium, not the
-# changes made in this live session.
+# changes made in this live session. A log is kept in /var/log/distro-install.log.
 set -euo pipefail
 
-usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; }
 die() { echo "distro-install: $*" >&2; exit 1; }
+warn() { echo "distro-install: warning: $*" >&2; }
 say() { printf '\n==> %s\n' "$*"; }
 
-disk="" hostname="" password_file="" yes=""
+orig_args=("$@")
+disk="" hostname="" password_file="" yes="" list="" expect_id="" autologin=""
 while [[ $# -gt 0 ]]; do
     case $1 in
         --disk) disk=${2:?}; shift 2 ;;
         --hostname) hostname=${2:?}; shift 2 ;;
         --password-file) password_file=${2:?}; shift 2 ;;
+        --expect-id) expect_id=${2:?}; shift 2 ;;
+        --autologin) autologin=1; shift ;;
         --yes) yes=1; shift ;;
+        --list) list=1; shift ;;
         -h|--help) usage; exit 0 ;;
         *) usage >&2; exit 2 ;;
     esac
@@ -41,25 +51,72 @@ grep -qw toram /proc/cmdline && [[ ! -f $medium/live/vmlinuz ]] \
 medium_disk=$(lsblk -no PKNAME "$(findmnt -n -o SOURCE "$medium")" 2>/dev/null || true)
 [[ -n $medium_disk ]] || medium_disk=$(basename "$(findmnt -n -o SOURCE "$medium")")
 
+# Whole, writable disks: not the medium, not RAM or loop devices, not the
+# boot areas and replay block of an eMMC (mmcblk0boot0, mmcblk0rpmb).
 disks() {
-    lsblk -dn -o NAME,TYPE,SIZE,MODEL | awk -v skip="$medium_disk" \
-        '$2 == "disk" && $1 != skip && $1 !~ /^(zram|loop)/'
+    lsblk -dn -o NAME,TYPE,RO,SIZE,MODEL | awk -v skip="$medium_disk" \
+        '$2 == "disk" && $3 == 0 && $1 != skip && $1 !~ /^(zram|loop)/ && $1 !~ /(boot[0-9]+|rpmb)$/'
 }
+# In use: something mounted on it (swap included), or something built on
+# top of it that is not a partition (encryption, LVM, RAID) even when not
+# mounted. When lsblk cannot tell, it counts as in use.
+in_use() {
+    local out
+    out=$(lsblk -nr -o NAME,TYPE,MOUNTPOINTS "$1" 2>/dev/null) || return 0
+    [[ -n $out ]] || return 0
+    awk '$3 != "" || ($2 != "disk" && $2 != "part")' <<<"$out" | grep -q .
+}
+# What the disk is, beyond its name: a disk swapped for another one that
+# gets the same name has another size, serial or WWN.
+disk_id() { lsblk -dnb -o SIZE,WWN,SERIAL "$1" | xargs | tr ' ' '_'; }
+
+# For the graphical installer: tab separated, so a model may have spaces.
+if [[ -n $list ]]; then
+    disks | while read -r n _ _ size model; do
+        used=0
+        in_use "/dev/$n" && used=1
+        printf '%s\t%s\t%s\t%s\t%s\n' "$n" "$size" "$model" "$used" "$(disk_id "/dev/$n")"
+    done
+    exit 0
+fi
+
+# While the disk is written: no shutdown, sleep or lid switch (asked to
+# logind, when there is one), and no second installer.
+if [[ -z ${DISTRO_INSTALL_INHIBITED:-} ]] && systemd-inhibit --list >/dev/null 2>&1; then
+    export DISTRO_INSTALL_INHIBITED=1
+    exec systemd-inhibit --what=shutdown:sleep:idle:handle-lid-switch:handle-suspend-key \
+        --who=distro-install --why="Writing the system to a disk" "$0" "${orig_args[@]}"
+fi
+exec 9>/run/distro-install.lock
+flock -n 9 || die "another distro-install is running"
+# The output goes to the log as well, and goes on if whoever reads it (the
+# window, the terminal) goes away: a disk is not left half written for that.
+trap '' HUP PIPE
+log=/var/log/distro-install.log
+exec > >(tee -p -a "$log") 2>&1
+echo "---- $(date -Is) distro-install ${orig_args[*]}"
 
 # ---- what to install on, and as whom --------------------------------------
 
 if [[ -z $disk ]]; then
     echo "Disks of this PC:"
-    disks | awk '{ printf "  /dev/%-10s %8s  ", $1, $3; $1=$2=$3=""; print substr($0, 4) }'
+    disks | awk '{ printf "  /dev/%-10s %8s  ", $1, $4; $1=$2=$3=$4=""; print substr($0, 5) }'
     [[ -n $(disks) ]] || die "no disk to install on"
     read -r -p "Install on which disk (e.g. /dev/sda)? " disk
 fi
 [[ $disk = /dev/* ]] || disk=/dev/$disk
 name=$(basename "$disk")
-[[ -b $disk ]] || die "$disk is not a disk"
-disks | awk '{ print $1 }' | grep -qx "$name" \
-    || die "$disk cannot be installed on (the live medium, or not a whole disk)"
-lsblk -n -o MOUNTPOINTS "$disk" | grep -q . && die "$disk is in use (mounted): unmount it first"
+check_disk() {
+    [[ -b $disk ]] || die "$disk is not a disk"
+    disks | awk '{ print $1 }' | grep -qx "$name" \
+        || die "$disk cannot be installed on (the live medium, read only, or not a whole disk)"
+    in_use "$disk" && die "$disk is in use (mounted, swap, encrypted, LVM or RAID): free it first"
+    if [[ -n $expect_id && $(disk_id "$disk") != "$expect_id" ]]; then
+        die "$disk is no longer the disk that was chosen: nothing was written"
+    fi
+    return 0
+}
+check_disk
 
 default_host=$(cat /etc/hostname)
 if [[ -z $hostname ]]; then
@@ -90,6 +147,26 @@ if [[ -z $yes ]]; then
     [[ $answer = "$name" || $answer = "$disk" ]] || die "not confirmed: nothing was written"
 fi
 
+# ---- before erasing: what can be known now is checked now -----------------
+
+say "Checking $disk"
+check_disk     # again: the questions may have taken minutes
+for tool in wipefs sfdisk mkfs.vfat mkfs.ext4 rsync grub-install blkid; do
+    command -v "$tool" >/dev/null || die "$tool is missing from the live system: nothing was written"
+done
+for f in "$medium/live/vmlinuz" "$medium/live/initrd.img" /usr/lib/grub/x86_64-efi /usr/lib/grub/i386-pc; do
+    [[ -e $f ]] || die "$f is missing: nothing was written"
+done
+used=$(du -sxb "$system" | cut -f1)
+# The system, an eighth more for the file system, the EFI partition, and a
+# gigabyte left free to start with.
+need=$(( used + used / 8 + (513 + 1024) * 1024 * 1024 ))
+size=$(lsblk -dnb -o SIZE "$disk")
+(( size >= need )) || die "$disk is too small: $(( size >> 20 )) MiB, at least $(( need >> 20 )) MiB needed. Nothing was written"
+sector=$(lsblk -dn -o LOG-SEC "$disk" | xargs)
+booted_uefi=""
+[[ -d /sys/firmware/efi ]] && booted_uefi=1
+
 # ---- the disk ---------------------------------------------------------------
 
 target=$(mktemp -d /run/distro-install.XXXXXX)
@@ -99,7 +176,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-say "Partitions on $disk"
+say "Erasing $disk and making the partitions"
 wipefs -q -a "$disk"
 sfdisk -q "$disk" <<'EOF'
 label: gpt
@@ -116,11 +193,13 @@ mkfs.ext4 -q -F -L distro-root "$root"
 root_uuid=$(blkid -s UUID -o value "$root")
 efi_uuid=$(blkid -s UUID -o value "$efi")
 
-say "Copying the system ($(du -sh "$system" 2>/dev/null | cut -f1))"
+say "Copying the system ($(( used >> 20 )) MiB)"
 mount "$root" "$target"
 mkdir -p "$target/boot/efi"
 mount "$efi" "$target/boot/efi"
-rsync -aHAX --info=progress2 --exclude=/boot/efi "$system"/ "$target"/
+# --no-inc-recursive: the whole list first, so the percentage counts against
+# the real total and only goes up (it went back as more files were found).
+rsync -aHAX --no-inc-recursive --info=progress2 --exclude=/boot/efi "$system"/ "$target"/
 
 # The medium keeps the kernel apart (the compressed system has no /boot):
 # named as Debian names it, with the links its kernel updates move.
@@ -144,13 +223,54 @@ rm -f "$target/var/lib/dbus/machine-id"
 # The password, and sudo asks for it from now on.
 printf '%s:%s\n' "$user" "$password" | chpasswd --root "$target"
 rm -f "$target/etc/sudoers.d/distro-user"
+# The live system logs in by itself; a PC with a password asks for it at
+# start too, unless asked otherwise: the console is a way in like sudo.
+if [[ -z $autologin ]]; then
+    rm -f "$target"/etc/systemd/system/getty@tty1.service.d/autologin.conf \
+          "$target"/etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf
+fi
+# The "Install to disk" icon belongs to the live system: the dock and the
+# bar get back the files they had before it (iso/live-desktop.sh).
+if [[ -d $target/usr/share/distro-install/original ]]; then
+    (cd "$target/usr/share/distro-install/original" && find . -type f) | while read -r f; do
+        cp -p "$target/usr/share/distro-install/original/$f" "$target/$f"
+    done
+    rm -rf "$target/usr/share/distro-install"
+fi
+rm -f "$target/usr/share/applications/distro-install-gtk.desktop" \
+      "$target/usr/local/bin/distro-install-launch" "$target/usr/local/bin/distro-install-gtk" \
+      "$target/usr/share/icons/hicolor/scalable/apps/distro-install.svg"
 
-say "Boot loader (BIOS and UEFI)"
-grub-install --target=i386-pc --boot-directory="$target/boot" "$disk"
-# --removable: the path every UEFI firmware looks at, with no boot entry to
-# write in the firmware (which a live system started from BIOS cannot).
-grub-install --target=x86_64-efi --efi-directory="$target/boot/efi" \
+# Both loaders, so that the disk starts on either kind of PC. The one this
+# PC is using now must work; the other one failing is only a warning (a
+# disk with 4096-byte sectors, for one, cannot start in BIOS mode).
+say "Boot loader (UEFI and BIOS)"
+loader() { # needed (empty or not), what, grub-install arguments...
+    local needed=$1 what=$2; shift 2
+    grub-install "$@" && return 0
+    [[ -n $needed ]] && die "the $what boot loader could not be installed"
+    warn "the $what boot loader could not be installed: the disk will not start that way"
+}
+bios_needed=1
+[[ -n $booted_uefi ]] && bios_needed=""
+os_id=$(. "$target/etc/os-release"; echo "${ID:-linux}")
+# --removable: the path every UEFI firmware looks at, with no boot entry.
+loader "$booted_uefi" UEFI --target=x86_64-efi --efi-directory="$target/boot/efi" \
     --boot-directory="$target/boot" --removable --no-nvram
+# Started in UEFI mode, this PC also gets a boot entry of its own: some
+# firmware only follows the entries.
+if [[ -n $booted_uefi ]]; then
+    grub-install --target=x86_64-efi --efi-directory="$target/boot/efi" \
+        --boot-directory="$target/boot" --bootloader-id="$os_id" \
+        || warn "no boot entry written in the firmware: choose the disk in its boot menu"
+fi
+if [[ $sector = 512 ]]; then
+    loader "$bios_needed" BIOS --target=i386-pc --boot-directory="$target/boot" "$disk"
+elif [[ -n $bios_needed ]]; then
+    die "$disk has $sector-byte sectors: it cannot start in BIOS mode, and this PC started in BIOS mode"
+else
+    warn "$disk has $sector-byte sectors: it will start in UEFI mode only"
+fi
 name_os=$(. "$target/etc/os-release"; echo "$PRETTY_NAME")
 cat > "$target/boot/grub/grub.cfg" <<EOF
 set timeout=2
@@ -161,5 +281,10 @@ menuentry "$name_os" {
 }
 EOF
 
+# Done is said only once the disk is let go: a busy disk is an error.
 sync
-say "Done: $disk boots $name_os. Remove the live medium and restart."
+umount "$target/boot/efi" && umount "$target" \
+    || die "$disk could not be unmounted: something still uses it"
+rmdir "$target"
+trap - EXIT
+say "Done: $disk starts $name_os. Restart, and take out the live medium when the computer is off."

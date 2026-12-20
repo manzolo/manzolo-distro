@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Install to disk
+Name[it]=Installa sul disco
+Comment=Copy this live system to a disk of the computer (the whole disk is erased)
+Comment[it]=Copia questo sistema live su un disco del computer (il disco viene cancellato tutto)
+Exec=/usr/local/bin/distro-install-launch
+Icon=distro-install
+Terminal=false
+Categories=System;
+StartupWMClass=distro-install-gtk

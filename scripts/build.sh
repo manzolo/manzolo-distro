@@ -13,12 +13,22 @@ version=$(cat "$here/VERSION")
 out="$here/out/${PROFILE:-shell}"
 mkdir -p "$out"
 
+# Docker's cache does not know that a repository changed: the fingerprint of
+# the indexes (the author's repository, Debian's security updates) is passed
+# in, so a new package rebuilds the install step. Offline, the cache stays.
+apt_stamp=$(for u in https://ubuntu-repo.manzolo.it/dists/resolute/InRelease \
+                     https://deb.debian.org/debian-security/dists/trixie-security/InRelease; do
+                curl -fsSL --max-time 20 "$u" 2>/dev/null || true
+            done | sha256sum | cut -c1-16)
+
 # NO_CACHE=1 rebuilds every step, to prove the recipe from zero.
-docker build ${NO_CACHE:+--no-cache} --build-arg PROFILE="$profile" \
+docker build ${NO_CACHE:+--no-cache} --build-arg PROFILE="$profile" --build-arg APT_STAMP="$apt_stamp" \
     --build-arg DISTRO_USER="$DISTRO_USER" --build-arg DISTRO_AUTOLOGIN="$DISTRO_AUTOLOGIN" \
     --build-arg DISTRO_LANG="$DISTRO_LANG" --build-arg DISTRO_TIMEZONE="$DISTRO_TIMEZONE" \
     --build-arg DISTRO_KEYBOARD="$DISTRO_KEYBOARD" \
     -t "$image" "$here/rootfs"
+# ROOTFS_ONLY=1: the image is all that is wanted (scripts/iso.sh, vhd.sh).
+[[ -n ${ROOTFS_ONLY:-} ]] && exit 0
 
 cid=$(docker create "$image" /bin/true)
 trap 'docker rm -f "$cid" >/dev/null' EXIT

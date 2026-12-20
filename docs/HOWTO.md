@@ -67,6 +67,11 @@ exported as a tar stream:
 Advantages: no root, cached layers (a rebuild after a small change takes
 seconds), and the Dockerfile is a readable recipe.
 
+One catch: the cache does not know that a package repository changed, and
+would keep yesterday's packages. `scripts/build.sh` passes a fingerprint of
+the repository indexes (`APT_STAMP`): when something is published there,
+the install step runs again. `make iso` and `make vhd` always go through it.
+
 ### 3. Fix what the export leaves behind
 
 `scripts/pack.sh` receives the tar stream inside a throwaway container and
@@ -410,13 +415,16 @@ people download is built from the public code, not on someone's PC.
 
 ## Installing on a disk
 
-From the live system, on the PC that is to keep it:
+In the live system the "Install to disk" icon (the dock of `dms`, the bar of
+`desktop`) opens a small window; in a terminal, and in `shell`:
 
     sudo distro-install
 
-It lists the disks (never the medium it started from), asks for one, a name
-for the PC and the password of the user, and erases the disk only after its
-name is typed back. Then, in about a minute:
+Both ask the same: the disk (never the medium it started from, nor a disk in
+use), a name for the PC, the password of the user, and whether to log in
+automatically (no, by default: a PC with a password asks for it at the
+start too). Nothing is erased before a last confirmation. Then, in about a
+minute:
 
 - three GPT partitions: 1 MB for GRUB on BIOS machines, 512 MB of EFI
   (FAT32), the rest ext4 (`distro-root`);
@@ -426,35 +434,99 @@ name is typed back. Then, in about a minute:
   and `/initrd.img` links that Debian moves at every kernel update, so the
   GRUB menu, written once, keeps booting the newest one;
 - `fstab` by UUID, the name of the PC, an empty `machine-id` (systemd makes
-  a new one at the first boot), the password, and the end of password-less
-  sudo;
-- GRUB twice: for BIOS on the disk, and for UEFI in the path every firmware
-  looks at (`EFI/BOOT/BOOTX64.EFI`, `--removable`), so nothing has to be
-  written in the firmware's own boot list.
+  a new one at the first boot), the password, the end of password-less sudo
+  and of the automatic login;
+- GRUB twice: for UEFI in the path every firmware looks at
+  (`EFI/BOOT/BOOTX64.EFI`, `--removable`), plus a boot entry in the firmware
+  when the live system started in UEFI mode; and for BIOS on the disk. The
+  loader of the mode the PC is using must work; the other one failing is a
+  warning (a disk with 4096-byte sectors cannot start in BIOS mode).
 
-With `--disk`, `--hostname`, `--password-file` and `--yes` it asks nothing.
-It is a script of about 160 lines: `iso/distro-install`; the ISO carries the
-few tools it needs (`fdisk`, `dosfstools`, `rsync`, GRUB for both firmwares).
+Before erasing, what can be known is checked: the disk is still the one
+chosen (size, serial and WWN, not only the name: a USB disk swapped for
+another gets the same name), it is big enough, it is not in use (mounted,
+swap, or under encryption, LVM or RAID even when not mounted), the kernel
+and GRUB are there. Only one installer runs at a time, shutdown and sleep
+are held off while it writes (`systemd-inhibit`), and its output goes to
+`/var/log/distro-install.log` too and goes on if the window or the terminal
+that shows it is closed: a disk is not left half written for that. It says
+"Done" only once the disk is unmounted.
 
-`scripts/install-test.sh out/shell/iso/*.iso` (or `make install-test`) does
-it in QEMU, the way a PC is installed: the ISO as a USB stick, an empty
-virtual disk next to it. It asks to install on the stick (refused, and the
-stick checked byte by byte afterwards), installs on the disk, then boots the
-disk alone with BIOS and with UEFI and wants on the serial line: root on
+With `--disk`, `--hostname`, `--password-file` and `--yes` it asks nothing;
+`--list` gives the disks one per line, for the window. The script is
+`iso/distro-install`; the ISO carries the few tools it needs (`fdisk`,
+`dosfstools`, `rsync`, GRUB for both firmwares).
+
+**The window** is `iso/gui/distro-install-gtk.c`, GTK 3 in C: it asks, runs
+`sudo -n distro-install --list`, then the installer with `--yes`, and shows
+its steps and the percentage `rsync` prints. All the checks stay in the
+script. The password goes to it in a file only the user can read, in RAM,
+gone at the end, never on the command line. The window cannot be closed
+while it writes, and if it fails it says whether the disk was touched
+("Nothing was written" before the step "Erasing", "The disk was erased"
+after). In `dms` it floats above the dock (a niri window rule added by the
+ISO), as the dock covers the bottom of tiled windows.
+
+The icon belongs to the live system: `iso/live-desktop.sh` adds it to the
+dock or the bar when the ISO is made, keeping the files it changes, and the
+installer puts those back on the installed system.
+
+**Tests.** The window is built and tested at every ISO build, on a virtual
+screen, against `iso/gui/fake-distro-install`: the disk list, the checks of
+the form, Cancel, what reaches the installer (disk, id, name, password file
+readable by the user only and gone afterwards), the progress, the end in
+four ways (installed, failed before erasing, failed after, the disk list
+refused). Twenty-five broken windows each made it fail: among them the
+password file readable by others or left behind, a disk chosen by default,
+a disk in use offered, the window closable while it writes, no question
+before erasing, Cancel that erases anyway, the disk's id or `--yes` not
+passed, the reason of a failure not shown, the end taken from the exit
+alone (the last line, which `tee` can write after the exit, lost). An
+identical copy passes.
+
+`scripts/install-test.sh out/shell/iso/*.iso` (or `make install-test`)
+installs for real in QEMU, the way a PC is installed: the ISO as a USB stick,
+an empty virtual disk and a 1 GB one next to it. Refused, each with its
+reason: the stick (checked byte by byte afterwards), the small disk (checked
+still empty), a disk whose id is no longer the one chosen, a second
+installer started while the first works. Then the disk alone boots with BIOS
+and with UEFI and must ask for the password at the console, have root on
 ext4, `/boot/efi` mounted, the name given, the system `running`, sudo asking
-for the password and taking it. Six broken installers (no BIOS loader, no
-UEFI one, sudo left free, the name not written, no EFI line in `fstab`, no
-password) each made it fail. A seventh, with the installer's checks on the
-medium taken out, did not: the stick stayed whole anyway, because the
-system will not erase a disk that is mounted. The check is there for the
-plain message, and in case that ever changes.
+for the password and taking it, and no install icon left. Twelve broken installers each made it fail: no
+BIOS loader, no UEFI one, sudo left free, the name not written, no EFI line
+in `fstab`, no password, no size check (the small disk written to), no disk
+id check, no lock, the automatic login kept, no log, the install icon left
+on the installed system. An identical copy passes. One more, with the
+check on the medium taken out, did not: the stick stayed whole anyway,
+because the system will not erase a disk that is mounted. The check is
+there for the plain message, and in case that ever changes.
+
+**Filmed.** `docs/video/install-take.py` installs the `dms` ISO in QEMU as a
+person would, with the pointer and the keyboard (xdotool on a virtual X
+screen; QEMU in a window with 3D, since from outside QEMU cannot picture a
+3D screen), and records it; `docs/video/finish.py` plays the waits faster,
+and the tour's `dub.py` adds voice and subtitles in English and Italian.
+The video is in the README.
 
 Started with the second menu entry (`toram`) the medium is let go, and
 with it the kernel, kept next to the compressed system: the installer says
 so and asks to restart with the first entry.
 
-Not done yet: encryption, keeping other systems on the disk (dual boot), a
-user other than the one of the image, Secure Boot.
+**A review by another model.** Codex read the installers and listed 22
+points. Done: the lock, the disk id, the fuller in-use check, the checks
+before erasing, the inhibitor and the log, the loaders independent of each
+other and the firmware entry, the automatic login, eMMC boot areas and
+read-only disks left out, the end waiting for both the exit and the last
+line, the switch-off checked, the message on what was touched, the Wi-Fi
+firmware (`firmware-iwlwifi`, `firmware-realtek`). Not done yet:
+
+- Secure Boot (a signed shim and GRUB, as Debian's own installer uses);
+- GRUB updates: the loaders are installed once; `grub-pc` or
+  `grub-efi-amd64` would keep them current with Debian's packages;
+- tests on other hardware: NVMe, eMMC, 4096-byte sectors, an install
+  started in UEFI mode, a disk with systems on it;
+- encryption, keeping other systems on the disk, a user other than the one
+  of the image.
 
 ## Pictures that are also a test
 

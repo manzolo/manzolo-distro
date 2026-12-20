@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- "Install to disk": an arrow going down into a drive. -->
+  <rect x="14" y="70" width="100" height="44" rx="10" fill="#434c5e"/>
+  <rect x="14" y="70" width="100" height="8" rx="4" fill="#ffffff" opacity="0.12"/>
+  <circle cx="96" cy="98" r="5" fill="#7cf29a"/>
+  <rect x="26" y="95" width="44" height="6" rx="3" fill="#ffffff" opacity="0.25"/>
+  <path d="M52 10 h24 v34 h18 L64 76 L34 44 h18 z" fill="#ff8c2a" stroke="#2e3440" stroke-width="3" stroke-linejoin="round"/>
+</svg>

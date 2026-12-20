@@ -1,0 +1,19 @@
+#!/bin/sh
+# The "Install to disk" icon of the live system: the graphical installer, or
+# where it cannot run, a terminal with distro-install that stays open on its
+# last message.
+if [ "${1:-}" = --run ]; then
+    sudo /usr/local/sbin/distro-install
+    printf '\nPress Enter to close this window. '
+    read -r _
+    exit 0
+fi
+if [ -x /usr/local/bin/distro-install-gtk ] && [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
+    exec /usr/local/bin/distro-install-gtk
+elif command -v ptyxis >/dev/null 2>&1; then
+    exec ptyxis --new-window -x "$0 --run"
+elif command -v foot >/dev/null 2>&1; then
+    exec foot "$0" --run
+else
+    exec x-terminal-emulator -e "$0" --run
+fi

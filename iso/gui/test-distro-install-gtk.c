@@ -1,0 +1,222 @@
+/* Drives distro-install-gtk against fake-distro-install: known answers in,
+ * the arguments, the password file and what the window shows checked out.
+ *
+ *   test-distro-install-gtk ok | late | early | nolist
+ */
+#define DISTRO_INSTALL_GTK_NO_MAIN
+#include "distro-install-gtk.c"
+
+static int failures;
+static const char *mode;
+
+#define CHECK(cond, ...) do { if (!(cond)) { failures++; \
+    g_printerr("FAIL %s:%d: ", __FILE__, __LINE__); g_printerr(__VA_ARGS__); g_printerr("\n"); } } while (0)
+
+static void iterate(int ms)
+{
+    gint64 end = g_get_monotonic_time() + ms * 1000;
+    while (g_get_monotonic_time() < end) {
+        while (gtk_events_pending())
+            gtk_main_iteration();
+        g_usleep(5000);
+    }
+}
+
+static GtkWidget *found;
+static void find_in(GtkWidget *w, gpointer name)
+{
+    if (found)
+        return;
+    if (g_strcmp0(gtk_widget_get_name(w), name) == 0) {
+        found = w;
+        return;
+    }
+    if (GTK_IS_CONTAINER(w))
+        gtk_container_forall(GTK_CONTAINER(w), find_in, name);
+}
+static GtkWidget *named(const char *name)
+{
+    found = NULL;
+    GList *tops = gtk_window_list_toplevels();
+    for (GList *l = tops; l && !found; l = l->next)
+        find_in(l->data, (gpointer)name);
+    g_list_free(tops);
+    return found;
+}
+
+/* Install, then on the question page: Cancel or Erase and install. */
+static void click_install(gboolean erase)
+{
+    gtk_button_clicked(GTK_BUTTON(named("install")));
+    iterate(100);
+    CHECK(g_strcmp0(gtk_stack_get_visible_child_name(GTK_STACK(app.stack)), "confirm") == 0,
+          "no question before erasing");
+    CHECK(strstr(gtk_label_get_text(GTK_LABEL(named("confirm-title"))), "/dev/vda"),
+          "the question does not name the disk");
+    gtk_button_clicked(GTK_BUTTON(named(erase ? "erase" : "cancel")));
+    iterate(150);
+}
+
+static char *fake_log(void)
+{
+    char *s = NULL;
+    if (!g_file_get_contents(g_getenv("FAKE_LOG"), &s, NULL, NULL))
+        s = g_strdup("");
+    return s;
+}
+
+static const char *text_of(const char *name) { return gtk_label_get_text(GTK_LABEL(named(name))); }
+
+static gboolean run(gpointer data)
+{
+    (void)data;
+    iterate(200);
+    if (g_strcmp0(mode, "nolist") == 0) {
+        CHECK(gtk_widget_get_visible(named("no-disks")), "no message without a disk list");
+        CHECK(strstr(text_of("no-disks"), "could not be read"), "message: %s", text_of("no-disks"));
+        CHECK(strstr(text_of("no-disks"), "password is required"), "the refusal is not shown: %s", text_of("no-disks"));
+        CHECK(!gtk_widget_get_sensitive(named("install")), "install possible without disks");
+        g_application_quit(g_application_get_default());
+        return G_SOURCE_REMOVE;
+    }
+    GtkWidget *vda = named("disk-vda"), *sdb = named("disk-sdb");
+    CHECK(vda && gtk_widget_get_sensitive(vda), "vda not offered");
+    CHECK(sdb && !gtk_widget_get_sensitive(sdb), "a disk in use is offered");
+    CHECK(vda && !gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(vda)), "a disk chosen by default");
+    CHECK(!gtk_widget_get_visible(named("no-disks")), "no-disks shown with disks");
+    CHECK(!gtk_widget_get_sensitive(named("install")), "install possible with no disk chosen");
+    CHECK(strstr(text_of("hint"), "disk"), "hint: %s", text_of("hint"));
+
+    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(vda), TRUE);
+    gtk_entry_set_text(GTK_ENTRY(named("hostname")), "bad_name");
+    gtk_entry_set_text(GTK_ENTRY(named("password")), "se cret'1");
+    gtk_entry_set_text(GTK_ENTRY(named("password-again")), "se cret'1");
+    CHECK(!gtk_widget_get_sensitive(named("install")), "install possible with a bad name");
+    gtk_entry_set_text(GTK_ENTRY(named("hostname")), "testbox");
+    gtk_entry_set_text(GTK_ENTRY(named("password-again")), "other");
+    CHECK(!gtk_widget_get_sensitive(named("install")), "install possible with different passwords");
+    CHECK(strstr(text_of("hint"), "differ"), "hint: %s", text_of("hint"));
+    gtk_entry_set_text(GTK_ENTRY(named("password-again")), "se cret'1");
+    gtk_entry_set_text(GTK_ENTRY(named("password")), "");
+    gtk_entry_set_text(GTK_ENTRY(named("password-again")), "");
+    CHECK(!gtk_widget_get_sensitive(named("install")), "install possible with no password");
+    gtk_entry_set_text(GTK_ENTRY(named("password")), "se cret'1");
+    gtk_entry_set_text(GTK_ENTRY(named("password-again")), "se cret'1");
+    CHECK(gtk_widget_get_sensitive(named("install")), "install not possible with everything given");
+    gboolean autologin = g_strcmp0(mode, "late") == 0;
+    CHECK(!gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(named("autologin"))), "automatic login on by default");
+    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(named("autologin")), autologin);
+
+    click_install(FALSE);
+    g_autofree char *after_cancel = fake_log();
+    CHECK(*after_cancel == '\0', "cancel still ran the installer: %s", after_cancel);
+    CHECK(g_strcmp0(gtk_stack_get_visible_child_name(GTK_STACK(app.stack)), "form") == 0, "cancel left the form");
+
+    click_install(TRUE);
+    /* "early" ends at once, before the first look: the race between the
+     * end of the output and the exit is what it is there for. */
+    if (g_strcmp0(mode, "early") != 0) {
+        CHECK(app.running, "not running after confirming");
+        CHECK(on_delete(), "the window can be closed while writing the disk");
+    }
+    double best = 0;
+    gboolean saw_copy = FALSE;
+    for (int i = 0; i < 200 && app.running; i++) {
+        iterate(20);
+        if (strstr(gtk_label_get_text(GTK_LABEL(app.step)), "Copying"))
+            saw_copy = TRUE;
+        best = MAX(best, gtk_progress_bar_get_fraction(GTK_PROGRESS_BAR(app.progress)));
+    }
+    iterate(100);
+    CHECK(!app.running, "never finished");
+    CHECK(!*gtk_entry_get_text(GTK_ENTRY(named("password"))) && !*gtk_entry_get_text(GTK_ENTRY(named("password-again"))),
+          "the password stays in the window");
+    CHECK(!on_delete(), "the window cannot be closed at the end");
+    if (g_strcmp0(mode, "early") != 0) {
+        CHECK(saw_copy, "the copying step was never shown");
+        CHECK(best >= 0.55 - 1e-9, "progress never moved: %.2f", best);
+    }
+
+    g_autofree char *log = fake_log();
+    CHECK(strstr(log, "arg=--disk\narg=/dev/vda\n"), "disk not passed: %s", log);
+    CHECK(strstr(log, "arg=--hostname\narg=testbox\n"), "name not passed: %s", log);
+    CHECK(strstr(log, "arg=--yes\n"), "--yes not passed: %s", log);
+    CHECK(strstr(log, "arg=--expect-id\narg=21474836480_SN-VDA\n"), "the disk's id not passed: %s", log);
+    CHECK(!strstr(log, "SN-SDB"), "the wrong disk's id passed: %s", log);
+    CHECK(!strstr(log, "arg=--autologin") == !autologin, "automatic login %s passed: %s",
+          autologin ? "not" : "", log);
+    CHECK(strstr(log, "password=se cret'1\n"), "password not passed as typed: %s", log);
+    CHECK(strstr(log, "mode=600\n"), "password file readable by others: %s", log);
+    CHECK(!strstr(log, "se cret'1\narg") && !strstr(log, "arg=se cret"), "password on the command line: %s", log);
+    const char *file = strstr(log, "file=");
+    if (file) {
+        g_autofree char *path = g_strndup(file + 5, strcspn(file + 5, "\n"));
+        CHECK(!g_file_test(path, G_FILE_TEST_EXISTS), "password file left behind: %s", path);
+    }
+
+    GtkTextIter a, b;
+    gtk_text_buffer_get_bounds(app.log, &a, &b);
+    g_autofree char *shown = gtk_text_buffer_get_text(app.log, &a, &b, FALSE);
+    if (g_strcmp0(mode, "early") != 0) {
+        CHECK(strstr(shown, "==> Copying the system"), "log lacks the steps: %s", shown);
+        CHECK(!strstr(shown, " 55%"), "log keeps the rewritten progress lines: %s", shown);
+        CHECK(strstr(shown, "100%"), "log lacks the last progress line: %s", shown);
+    }
+    CHECK(gtk_widget_get_visible(named("result")), "no result shown");
+    CHECK(!gtk_widget_get_visible(named("work-note")), "\"do not switch off\" still shown at the end");
+
+    if (g_strcmp0(mode, "ok") == 0) {
+        CHECK(strstr(text_of("result"), "Installed") && !strstr(text_of("result"), "Not"),
+              "result: %s", text_of("result"));
+        CHECK(gtk_widget_get_visible(named("poweroff")), "no switch-off button after installing");
+        CHECK(!gtk_expander_get_expanded(GTK_EXPANDER(named("details"))), "details open on success");
+        /* Switching off: the command is waited for and a refusal is shown. */
+        g_setenv("POWEROFF", "sh -c 'echo inhibited by test >&2; exit 1'", TRUE);
+        gtk_button_clicked(GTK_BUTTON(named("poweroff")));
+        CHECK(strstr(text_of("result-text"), "inhibited by test"), "a refused switch-off is not shown: %s",
+              text_of("result-text"));
+        CHECK(gtk_widget_get_sensitive(named("poweroff")), "switch-off button dead after a refusal");
+        g_autofree char *mark = g_build_filename(g_getenv("XDG_RUNTIME_DIR"), "off", NULL);
+        g_autofree char *cmd = g_strdup_printf("touch %s", mark);
+        g_setenv("POWEROFF", cmd, TRUE);
+        gtk_button_clicked(GTK_BUTTON(named("poweroff")));
+        CHECK(g_file_test(mark, G_FILE_TEST_EXISTS), "switch-off command not run");
+    } else {
+        gboolean late = g_strcmp0(mode, "late") == 0;
+        CHECK(strstr(text_of("result"), "Not installed"), "result: %s", text_of("result"));
+        CHECK(strstr(text_of("result-text"), late ? "boot loader could not be installed" : "no longer the disk"),
+              "reason not shown: %s", text_of("result-text"));
+        CHECK(strstr(text_of("result-text"), late ? "disk was erased" : "Nothing was written"),
+              "whether the disk was touched is not said right: %s", text_of("result-text"));
+        CHECK(!gtk_widget_get_visible(named("poweroff")), "switch-off offered after a failure");
+        CHECK(gtk_expander_get_expanded(GTK_EXPANDER(named("details"))), "details closed on failure");
+    }
+    g_application_quit(g_application_get_default());
+    return G_SOURCE_REMOVE;
+}
+
+static void on_test_activate(GtkApplication *a)
+{
+    on_activate(a);
+    g_idle_add(run, NULL);
+}
+
+int main(int argc, char **argv)
+{
+    mode = argc > 1 ? argv[1] : "ok";
+    g_autofree char *dir = g_dir_make_tmp("distro-gtk-XXXXXX", NULL);
+    g_autofree char *log = g_build_filename(dir, "fake.log", NULL);
+    g_file_set_contents(log, "", 0, NULL);
+    g_setenv("FAKE_LOG", log, TRUE);
+    g_setenv("XDG_RUNTIME_DIR", dir, TRUE);
+    if (g_strcmp0(mode, "late") == 0 || g_strcmp0(mode, "early") == 0)
+        g_setenv("FAKE_FAIL", mode, TRUE);
+    if (g_strcmp0(mode, "nolist") == 0)
+        g_setenv("FAKE_LIST_FAILS", "1", TRUE);
+    GtkApplication *a = gtk_application_new("it.manzolo.DistroInstallTest", G_APPLICATION_NON_UNIQUE);
+    g_signal_connect(a, "activate", G_CALLBACK(on_test_activate), NULL);
+    g_application_run(G_APPLICATION(a), 1, argv);
+    g_object_unref(a);
+    g_printerr("%s: %s\n", mode, failures ? "FAILED" : "ok");
+    return failures ? 1 : 0;
+}

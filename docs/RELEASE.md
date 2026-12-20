@@ -13,9 +13,11 @@ Boot off). Nothing is written to the disks of the PC: what you change lives
 in RAM and is gone at power off. The second boot entry copies the whole
 system to RAM, so the stick can be removed.
 
-**Installing.** From the live system, `sudo distro-install` copies it to a
-disk of the PC (the WHOLE disk is erased, after you type its name back),
-asks for a name and a password, and makes it boot on BIOS and UEFI.
+**Installing.** In the live system, the "Install to disk" icon (in the dock
+of `dms`, in the bar of `desktop`; `sudo distro-install` in a terminal, and
+in `shell`) copies it to a disk of the PC: the WHOLE disk is erased, after
+you confirm. It asks for a name and a password, and the installed system
+starts on BIOS and UEFI (Secure Boot off) and asks for that password.
 
 **No password.** The live user (`manzolo`) logs in by itself and `sudo`
 does not ask: a password inside a published ISO would be known to everyone.
