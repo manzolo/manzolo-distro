@@ -66,8 +66,47 @@ setupcon --force --save-only
 #    profile, so that /etc/skel is complete.
 if [ -x /tmp/profile/setup.sh ]; then /tmp/profile/setup.sh; fi
 useradd --create-home --shell /bin/bash --groups sudo "$DISTRO_USER"
+# The graphical profiles log in through greetd and distro-greeter, on the
+# first console; the automatic login is greetd's "initial_session", the
+# last part of its file (distro-install takes it away). The serial console
+# stays a text login.
+autologin_units="getty@tty1 serial-getty@ttyS0"
+if [ -e /tmp/profile/GRAPHICAL ]; then
+    install -m 755 /tmp/greeter/distro-greeter /usr/local/sbin/distro-greeter
+    install -m 755 /tmp/greeter/distro-greeter-session /usr/local/sbin/distro-greeter-session
+    # cage opens the screen and the input devices through logind; the groups
+    # are there for a machine where that is not enough.
+    usermod -a -G video,render,input _greetd
+    cat > /etc/greetd/config.toml <<GREETD_END
+# Written by build-rootfs.sh. The login window: distro-greeter in cage.
+[terminal]
+vt = 1
+
+[default_session]
+command = "/usr/local/sbin/distro-greeter-session"
+user = "_greetd"
+GREETD_END
+    if [ "$DISTRO_AUTOLOGIN" = yes ]; then
+        cat >> /etc/greetd/config.toml <<GREETD_END
+
+# Automatic login, once per boot (after a logout the window asks).
+[initial_session]
+command = "/usr/local/bin/distro-session"
+user = "$DISTRO_USER"
+GREETD_END
+    fi
+    # The first console is greetd's: no text login there.
+    mkdir -p /etc/systemd/system/greetd.service.d
+    printf '%s\n' '[Unit]' 'Conflicts=getty@tty1.service' 'After=getty@tty1.service' \
+        > /etc/systemd/system/greetd.service.d/tty1.conf
+    # Debian's package enables it already (its postinst): said here as well,
+    # so the login window does not hang on a packaging choice. The QEMU
+    # controprova cannot see this line for that reason.
+    systemctl enable greetd.service
+    autologin_units="serial-getty@ttyS0"
+fi
 if [ "$DISTRO_AUTOLOGIN" = yes ]; then
-    for unit in getty@tty1 serial-getty@ttyS0; do
+    for unit in $autologin_units; do
         mkdir -p "/etc/systemd/system/$unit.service.d"
         printf '%s\n' '[Service]' 'ExecStart=' \
             "ExecStart=-/sbin/agetty --autologin $DISTRO_USER --noclear --keep-baud 115200,57600,38400,9600 %I \$TERM" \

@@ -1,0 +1,6 @@
+#!/bin/sh
+# The desktop session, started by greetd (after the login window, or by
+# itself at boot when the login is automatic).
+# Software rendering: works on any video card, no 3D drivers needed.
+export WLR_RENDERER=pixman
+exec labwc

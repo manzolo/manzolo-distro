@@ -43,6 +43,10 @@ and [Italian](https://github.com/manzolo/manzolo-distro/releases/download/videos
   kernel to a usable session. Firmware time is not included.
 - The first choices are in `distro.conf`: name, user, automatic login,
   language, time zone, keyboard.
+- The graphical profiles have a login window of their own, light (greetd
+  and a small GTK program, about 1.6 MB), and the author's two-panel file
+  manager, [Manzolo Commander](https://github.com/manzolo/manzolo-commander),
+  with the wastebasket and USB sticks.
 - Dark theme everywhere. `Super+T` is the terminal and `Super+B` the browser
   in both graphical profiles.
 - The author's package repository is configured (nothing is installed from

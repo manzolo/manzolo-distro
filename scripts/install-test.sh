@@ -2,7 +2,9 @@
 # Install a live ISO on an empty disk in QEMU, then boot that disk alone,
 # with BIOS and with UEFI, and check the installed system.
 #   scripts/install-test.sh out/shell/iso/manzolo-shell-<version>.iso
-# Text profiles only: the serial console is where it reads the answers.
+# The serial console is where it reads the answers. On a graphical profile
+# (desktop; dms needs 3D, which this QEMU has not) it also logs in through
+# the login window, typing as a person would.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 iso=$1
@@ -66,7 +68,8 @@ echo "HOST=$(hostname)"; echo "STATE=$(systemctl is-system-running --wait)"
 sudo -n true 2>/dev/null && echo SUDO=free || echo SUDO=asks
 echo test-secret | sudo -S -p "" true && echo PASSWORD=ok
 [ ! -e /usr/share/applications/distro-install-gtk.desktop ] && [ ! -e /usr/share/distro-install ] && echo ICON=gone
-systemctl --failed --no-legend --plain | sed "s/^/FAILED-UNIT /"'
+systemctl --failed --no-legend --plain | sed "s/^/FAILED-UNIT /"
+[ -d /etc/greetd ] && echo GRAPHICAL-PROFILE'
 for fw in bios uefi; do
     firmware=()
     if [[ $fw = uefi ]]; then
@@ -85,4 +88,51 @@ for fw in bios uefi; do
         tail -30 "$log" | tr -d '\r'; fail=1
     fi
 done
+
+# 3. A graphical profile: the login window. Its automatic login is gone; a
+#    wrong password typed in the window is refused, the right one starts a
+#    Wayland session on the screen with the desktop in it. The guest says
+#    on a second serial line when the window is up; the keys come through
+#    QEMU's monitor, as from a keyboard.
+if [[ $fail = 0 ]] && grep -a -q '^GRAPHICAL-PROFILE' <(tr -d '\r' < "$work/bios.log"); then
+    seat0='loginctl list-sessions --no-legend | while read s rest; do [ "$(loginctl show-session $s -p Seat --value)" = seat0 ] && loginctl show-session $s -p Name -p Type --value | tr "\n" " "; done'
+    greeter="grep -q initial_session /etc/greetd/config.toml && echo AUTO=kept || echo AUTO=gone
+for i in \$(seq 90); do pgrep -x distro-greeter >/dev/null && break; sleep 1; done
+pgrep -x distro-greeter >/dev/null && echo GREETER=up
+sleep 3; echo test-secret | sudo -S -p '' sh -c 'echo up > /dev/ttyS1'
+for i in \$(seq 90); do $seat0 | grep -q 'manzolo wayland' && break; sleep 1; done
+echo \"SESSION=\$($seat0 | grep -o 'manzolo wayland' | tr ' ' '-')\"
+sleep 3; pgrep -x labwc >/dev/null && echo DESKTOP=labwc
+echo test-secret | sudo -S -p '' journalctl -b --no-pager | grep -q 'pam_unix(greetd:auth): authentication failure' && echo WRONG=refused"
+    log=$work/greeter.log mon=$work/monitor.sock sig=$work/ttyS1
+    # The same machine, with its monitor on a socket: the keys go there.
+    qemu_mon=() prev=
+    for arg in "${qemu[@]}"; do
+        [[ $prev == -monitor ]] && arg="unix:$mon,server,nowait"
+        qemu_mon+=("$arg") prev=$arg
+    done
+    : > "$sig"
+    SERIAL_LOGIN=manzolo:test-secret timeout 300 python3 "$here/scripts/serial-run.py" "$log" "$(one_line "$greeter")" -- \
+        "${qemu_mon[@]}" -vga none -device virtio-vga \
+        -device virtio-keyboard-pci -serial "file:$sig" \
+        -drive "file=$disk,format=raw,if=virtio" &
+    runner=$!
+    for _ in $(seq 240); do grep -q up "$sig" 2>/dev/null && break; sleep 1; done
+    # The machine may be gone already (a failed check powers it off): the
+    # keys are then lost, and the answers below say what went wrong.
+    if grep -q up "$sig"; then
+        python3 "$here/scripts/hmp.py" "$mon" type it "wrong-one
+" 2>/dev/null || true
+        sleep 6
+        python3 "$here/scripts/hmp.py" "$mon" type it "test-secret
+" 2>/dev/null || true
+    fi
+    wait "$runner" || true
+    got=$(answers "$log" '(AUTO|GREETER|SESSION|DESKTOP|WRONG)=[a-z0-9-]+')
+    if [[ $got == "AUTO=gone DESKTOP=labwc GREETER=up SESSION=manzolo-wayland WRONG=refused " ]]; then
+        echo "login window: OK ($got)"
+    else
+        echo "login window: FAIL (got: ${got:-nothing})"; tail -30 "$log" | tr -d '\r'; fail=1
+    fi
+fi
 exit $fail

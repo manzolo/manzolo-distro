@@ -228,6 +228,13 @@ rm -f "$target/etc/sudoers.d/distro-user"
 if [[ -z $autologin ]]; then
     rm -f "$target"/etc/systemd/system/getty@tty1.service.d/autologin.conf \
           "$target"/etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf
+    # The graphical profiles: greetd's automatic login is the last part of
+    # its file (rootfs/build-rootfs.sh); without it the login window asks.
+    if [[ -f $target/etc/greetd/config.toml ]]; then
+        sed -i '/^# Automatic login/,$d; /^\[initial_session\]/,$d' "$target/etc/greetd/config.toml"
+        ! grep -q '^\[initial_session\]' "$target/etc/greetd/config.toml" \
+            || die "the automatic login of greetd could not be taken away"
+    fi
 fi
 # The "Install to disk" icon belongs to the live system: the dock and the
 # bar get back the files they had before it (iso/live-desktop.sh).

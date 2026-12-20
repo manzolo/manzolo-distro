@@ -208,6 +208,12 @@ it the browser:
 - `firefox-esr` (about 310 MB). NetSurf was tried first: 90 MB, but with so
   little JavaScript that today's sites did not work. A full browser is the
   one thing that cannot be made light;
+- `manzolo-commander`, the author's two-panel file manager, with `gvfs`
+  (the wastebasket to look into and to empty) and `udisks2` (USB sticks in
+  its bar): about 50 MB. It is the program that opens folders
+  (`/etc/xdg/mimeapps.list`), "Files" in the bar and the menu, and the one
+  D-Bus starts for a browser's "Show in folder"
+  (`/usr/local/share/dbus-1/services/org.freedesktop.FileManager1.service`);
 - `wlrctl`, 66 kB, for the launchers of the bar: `wlrctl toplevel focus
   app_id:foot || foot` brings the terminal to the front if it is open and
   starts it otherwise. A launcher that always starts a new copy fills the
@@ -223,11 +229,33 @@ reboots, any other key cancels), so that a stray click turns nothing off.
 Both profiles have `polkitd`: without it only root may power off, and the
 first try on a real PC ended with typing `shutdown` in a terminal.
 
-How the session starts, with no display manager: the first virtual console
-logs the user in; `~/.bash_profile` runs `labwc` when the shell is on tty1;
-labwc's `autostart` shows the wallpaper and opens the terminal.
+How the session starts: **greetd** owns the first virtual console and
+starts `/usr/local/bin/distro-session` (labwc here, niri in `dms`).
 `WLR_RENDERER=pixman` asks for software rendering, which works on any video
-card and needs no 3D.
+card and needs no 3D; labwc's `autostart` shows the wallpaper and opens the
+terminal.
+
+With automatic login (`DISTRO_AUTOLOGIN=yes`, the default of a test image
+and of the live ISO) greetd starts the session once per boot, as
+`[initial_session]` at the end of `/etc/greetd/config.toml`. Without it, or
+after logging out, it shows **the login window**: `distro-greeter`, ours,
+about 500 lines of C with GTK 3 (`rootfs/greeter/`), inside `cage`, a
+compositor for a single fullscreen program. The logo, the host name, the
+users (one is a label, several a list), a password field, Reboot and Power
+off, the wallpaper behind; in Italian when the system is. It talks to greetd
+over its socket (`create_session`, the password, `start_session`); a wrong
+password gives "Wrong password." and the field again. Why not GDM or
+LightDM: GDM brings GNOME Shell (hundreds of MB), LightDM an X server; greetd,
+cage, json-glib and the greeter together are about 1.6 MB.
+
+The greeter is built and tested in a stage of the Dockerfile of its own:
+a fake greetd on a socket answers it, on a virtual X screen, in six cases
+(one user, two, none, a message from PAM, a second secret question, no
+socket). Thirteen injected defects, all caught. The installer removes
+`[initial_session]` unless asked to keep the automatic login, and
+`make install-test` then logs in through the window, typing a wrong password
+and the right one as a person would (`scripts/hmp.py`, QEMU's monitor),
+and checks that labwc came up in a Wayland session of the user.
 
 **`dms`** is niri, a scrolling Wayland compositor, with DankMaterialShell
 (bar, launcher, notifications, settings), the Ptyxis terminal and Firefox.
@@ -246,6 +274,8 @@ card and needs no 3D.
   DMS's own command (`dms ipc call wallpaper set`).
 - `firefox-esr`, with its translation when the language of `distro.conf`
   has one;
+- `manzolo-commander` as the file manager, as in `desktop` (it replaced
+  Thunar, 15 MB more, in 0.6.0), pinned in the dock;
 - the dark theme: the setting is written with `gsettings` at the first
   login, but programs read it through the desktop portal. Without
   `xdg-desktop-portal` and `xdg-desktop-portal-gtk` the setting was there

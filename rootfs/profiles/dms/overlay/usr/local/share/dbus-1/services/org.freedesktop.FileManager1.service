@@ -1,0 +1,5 @@
+# "Show in folder" (a browser's download, for one) when no file manager is
+# open: D-Bus starts the Commander, which takes the name as it starts.
+[D-BUS Service]
+Name=org.freedesktop.FileManager1
+Exec=/usr/bin/manzolo-commander

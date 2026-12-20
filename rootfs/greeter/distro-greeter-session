@@ -1,0 +1,10 @@
+#!/bin/sh
+# greetd's greeter: distro-greeter alone on the screen, inside cage (a
+# compositor that shows one window). Software rendering, as for labwc: the
+# login window works on any video card. The keyboard and the language are
+# the system's, so the password is typed as it was set.
+[ -r /etc/default/keyboard ] && . /etc/default/keyboard
+[ -r /etc/locale.conf ] && . /etc/locale.conf
+export XKB_DEFAULT_LAYOUT="${XKBLAYOUT:-us}" LANG="${LANG:-C.UTF-8}"
+export WLR_RENDERER=pixman GTK_THEME=Adwaita:dark
+exec cage -d -s -- /usr/local/sbin/distro-greeter

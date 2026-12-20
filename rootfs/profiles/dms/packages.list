@@ -28,16 +28,20 @@ fonts-dejavu-core
 fonts-noto-core
 fonts-noto-color-emoji
 
-# file manager: Thunar, the lightest of the usual ones (Nemo ~75 MB,
-# Nautilus ~140, Thunar 15). gvfs gives it the Trash (without it a delete is
-# final) and udisks2 the USB sticks in its side panel: ~50 MB in all.
-thunar
+# for the file manager: gvfs gives it the wastebasket to look into and to
+# empty, and udisks2 the USB sticks in its bar: ~50 MB in all.
 gvfs
 udisks2
 
 # text editor: the author's own, from his repository (apt/manzolo.sources in
 # base), and the default for text files
 manzolo-notepad
+
+# file manager: the author's two-panel one, from his repository. It opens
+# folders (/etc/xdg/mimeapps.list), answers "Show in folder"
+# (org.freedesktop.FileManager1) and has the wastebasket and the USB sticks.
+# Thunar, before it, cost 15 MB more.
+manzolo-commander
 
 # web browser, and the default for links that programs open (xdg-open;
 # /etc/xdg/mimeapps.list says which one)
@@ -60,3 +64,8 @@ dconf-gsettings-backend
 
 # lets the person at the screen power off and reboot without being root
 polkitd
+
+# the login window: greetd runs distro-greeter (ours, GTK 3) inside cage
+greetd
+cage
+libjson-glib-1.0-0

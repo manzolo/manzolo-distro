@@ -24,8 +24,20 @@ firefox-esr
 # base): GTK3 and nothing else, about 140 KB installed plus GTK itself
 manzolo-notepad
 
+# file manager: the author's two-panel one, from his repository, the one
+# that opens folders (/etc/xdg/mimeapps.list). gvfs gives it the
+# wastebasket to look into and udisks2 the USB sticks: ~50 MB with them.
+manzolo-commander
+gvfs
+udisks2
+
 # lets the bar bring an open program to the front instead of starting another
 wlrctl
 
 # lets the person at the screen power off and reboot without being root
 polkitd
+
+# the login window: greetd runs distro-greeter (ours, GTK 3) inside cage
+greetd
+cage
+libjson-glib-1.0-0
