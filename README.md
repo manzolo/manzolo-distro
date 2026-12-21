@@ -27,17 +27,17 @@ Debian 13 (trixie) base, three profiles to choose from at build time:
 **See it all, step by step, in [docs/TOUR.md](docs/TOUR.md)**: the whole
 round from nothing, with the times and a picture of every phase.
 
-### Installing it on a PC (video, 81 s)
+### Installing it on a PC (video, 83 s)
 
-[![Installing Manzolo Distro: the live ISO, the installer, the first start from the disk](docs/video/install-poster.jpg)](https://github.com/manzolo/manzolo-distro/releases/download/videos-1/manzolo-distro-install.en.mp4)
+[![Installing Manzolo Distro: the live ISO, the installer, the login window at the first start from the disk](docs/video/install-poster.jpg)](https://github.com/manzolo/manzolo-distro/releases/download/videos-2/manzolo-distro-install.en.mp4)
 
 From the live ISO, the "Install to disk" icon in the dock: choose the disk,
 a name and a password, confirm, and the system is copied; switched off and
-on again without the ISO, it starts from the disk and asks for the
-password. Filmed in QEMU by `docs/video/install-take.py`, the way a person
-would do it. With voice and subtitles in
-[English](https://github.com/manzolo/manzolo-distro/releases/download/videos-1/manzolo-distro-install.en.mp4)
-and [Italian](https://github.com/manzolo/manzolo-distro/releases/download/videos-1/manzolo-distro-install.it.mp4).
+on again without the ISO, it starts from the disk at its login window,
+where the password chosen lets you in. Filmed in QEMU by
+`docs/video/install-take.py`, the way a person would do it. With voice and subtitles in
+[English](https://github.com/manzolo/manzolo-distro/releases/download/videos-2/manzolo-distro-install.en.mp4)
+and [Italian](https://github.com/manzolo/manzolo-distro/releases/download/videos-2/manzolo-distro-install.it.mp4).
 
 - Times are measured inside the guest in QEMU/KVM, from the start of the
   kernel to a usable session. Firmware time is not included.

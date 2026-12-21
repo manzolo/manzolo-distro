@@ -45,8 +45,8 @@ CUES = [
              "It copies the system and installs the boot loader, for UEFI and for BIOS"),
     ("done", "Finito: si spegne, si toglie la ISO e si riaccende",
              "Done: switch off, take out the ISO, switch on again"),
-    ("boot", "Ora parte dal disco, e all'accensione chiede la password scelta",
-             "Now it starts from the disk, and asks for the chosen password"),
+    ("boot", "Ora parte dal disco, con la finestra di accesso: si entra con la password scelta",
+             "Now it starts from the disk, at the login window: in with the chosen password"),
     ("gone", "L'icona di installazione non c'è più: era solo della live",
              "The install icon is gone: it belonged to the live system"),
     ("term", "Il sistema gira dal disco, con il nome scelto",
@@ -65,6 +65,8 @@ AT = {
     "erase": (880, 582),
     "poweroff": (900, 582),
     "dock_terminal": (590, 683),
+    "login_password": (640, 427),   # the login window, in the middle
+    "login_button": (738, 473),
 }
 
 
@@ -322,15 +324,22 @@ class Take:
         # The live medium taken out: the same disk, alone.
         self.fast(4)
         self.qemu(live=False)
+        # The login window: the system is up (the serial console asks for a
+        # login), then the window lights the screen. One person, so no list:
+        # the password field has the keyboard already.
         serial = self.work / "disk.serial"
-        self.wait("the login prompt", lambda: serial.exists() and b"login:" in serial.read_bytes(), 180)
+        self.wait("the system up", lambda: serial.exists() and b"login:" in serial.read_bytes(), 180)
+        self.wait("the login window", lambda: self.brightness() > 0.05, 90)
         time.sleep(3)
         self.slow()
         self.cue("boot")
-        time.sleep(1)
-        self.type(USER + "\n")
-        time.sleep(1.2)
-        self.type(PASSWORD + "\n", 0.25)
+        self.move(*AT["login_password"], 1.2)
+        time.sleep(1.5)
+        self.type(PASSWORD, 0.25)
+        time.sleep(0.6)
+        self.move(*AT["login_button"], 0.8)
+        time.sleep(0.4)
+        self.keys("Return")
         self.fast(3)
         self.wait_desktop()
         self.slow()
