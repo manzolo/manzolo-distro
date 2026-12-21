@@ -11,6 +11,9 @@ input {
         tap
         natural-scroll
     }
+    // niri would take the power button and suspend: leave it to logind,
+    // which powers off (also the ACPI shutdown of a virtual machine)
+    disable-power-key-handling
 }
 
 layout {
