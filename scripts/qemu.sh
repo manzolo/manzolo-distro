@@ -23,6 +23,9 @@ memory=1024
 [[ -f "$here/rootfs/profiles/$profile/MEMORY_MB" ]] && memory=$(cat "$here/rootfs/profiles/$profile/MEMORY_MB")
 
 cmdline="root=LABEL=distro-root rw console=ttyS0 quiet"
+# The graphical profiles have a boot screen (plymouth): "splash" asks for it,
+# and plymouth would give it up for the serial console without the second word.
+[[ $graphical == yes ]] && cmdline+=" splash plymouth.ignore-serial-consoles"
 args=(
     -machine q35,accel=kvm -cpu host -smp 2 -m "$memory"
     -kernel "$out/vmlinuz" -initrd "$out/initrd.img"

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Manzolo
+Description=The logo of Manzolo Distro and a spinner; Esc shows the messages
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/manzolo
+ScriptFile=/usr/share/plymouth/themes/manzolo/manzolo.script

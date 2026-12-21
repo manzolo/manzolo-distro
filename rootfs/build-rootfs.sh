@@ -127,3 +127,16 @@ if [ -x /usr/sbin/NetworkManager ]; then
 else
     systemctl enable systemd-networkd.service
 fi
+
+# 7. The boot and shutdown screen (a profile that installs plymouth): the
+#    logo and a spinner, Esc for the messages. The kernel line asks for it
+#    with "splash"; the initramfs is made again so that it starts there.
+if [ -x /usr/sbin/plymouthd ]; then
+    theme=/usr/share/plymouth/themes/manzolo
+    install -d "$theme"
+    install -m 644 /tmp/branding/plymouth/manzolo.plymouth /tmp/branding/plymouth/manzolo.script \
+        /tmp/branding/plymouth/spinner.png "$theme/"
+    install -m 644 /tmp/branding/icon.png "$theme/logo.png"
+    plymouth-set-default-theme manzolo
+    update-initramfs -u
+fi

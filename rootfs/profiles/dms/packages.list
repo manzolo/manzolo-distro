@@ -70,6 +70,10 @@ dconf-gsettings-backend
 # lets the person at the screen power off and reboot without being root
 polkitd
 
+# the boot and shutdown screen: the logo and a spinner (our theme, in
+# rootfs/branding/plymouth/), Esc shows the messages under it
+plymouth
+
 # the login window: greetd runs distro-greeter (ours, GTK 3) inside cage
 greetd
 cage

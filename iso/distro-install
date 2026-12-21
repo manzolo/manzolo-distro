@@ -283,7 +283,7 @@ cat > "$target/boot/grub/grub.cfg" <<EOF
 set timeout=2
 search --no-floppy --fs-uuid --set=root $root_uuid
 menuentry "$name_os" {
-    linux /vmlinuz root=UUID=$root_uuid ro console=ttyS0 console=tty0 quiet
+    linux /vmlinuz root=UUID=$root_uuid ro console=ttyS0 console=tty0 quiet splash plymouth.ignore-serial-consoles
     initrd /initrd.img
 }
 EOF

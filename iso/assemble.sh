@@ -21,15 +21,17 @@ echo "# live system: the root is the medium plus a layer in RAM" > "$root/etc/fs
 mksquashfs "$root" "$tree/live/filesystem.squashfs" -comp xz -noappend -quiet -e boot
 
 # console=ttyS0 first, tty0 last: the screen keeps the boot messages, and a
-# serial line (the tests in QEMU) still gets a login.
+# serial line (the tests in QEMU) still gets a login. "splash": the boot
+# screen of the graphical profiles (plymouth; Esc shows the messages), which
+# without plymouth.ignore-serial-consoles would give way to ttyS0.
 cat > "$tree/boot/grub/grub.cfg" <<CFG
 set timeout=3
 menuentry "$DISTRO_NAME $VERSION (live)" {
-    linux /live/vmlinuz boot=live console=ttyS0 console=tty0 quiet
+    linux /live/vmlinuz boot=live console=ttyS0 console=tty0 quiet splash plymouth.ignore-serial-consoles
     initrd /live/initrd.img
 }
 menuentry "$DISTRO_NAME $VERSION (live, in RAM: the medium can be removed)" {
-    linux /live/vmlinuz boot=live toram console=ttyS0 console=tty0 quiet
+    linux /live/vmlinuz boot=live toram console=ttyS0 console=tty0 quiet splash plymouth.ignore-serial-consoles
     initrd /live/initrd.img
 }
 CFG

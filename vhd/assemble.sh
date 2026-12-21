@@ -24,7 +24,7 @@ cat > /tmp/grub.cfg <<EOF
 set timeout=2
 menuentry "$DISTRO_NAME" {
     search --no-floppy --label distro-root --set=root
-    linux /boot/$kernel root=LABEL=distro-root rw quiet
+    linux /boot/$kernel root=LABEL=distro-root rw quiet splash plymouth.ignore-serial-consoles
     initrd /boot/$initrd
 }
 EOF

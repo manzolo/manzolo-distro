@@ -52,10 +52,12 @@ case "${1:-}" in
                 display=(--graphics spice --graphics egl-headless --video virtio,accel3d=yes)
             fi
         fi
+        splash=quiet
+        [[ -e "$here/rootfs/profiles/$profile/GRAPHICAL" ]] && splash="quiet splash plymouth.ignore-serial-consoles"
         virt-install --connect "$uri" --name "$name" \
             --memory "$memory" --vcpus 2 --osinfo debian13 \
             --import --disk "path=$out/disk.img,format=raw,bus=virtio" \
-            --boot "kernel=$out/vmlinuz,initrd=$out/initrd.img,kernel_args=root=LABEL=distro-root rw console=ttyS0 quiet" \
+            --boot "kernel=$out/vmlinuz,initrd=$out/initrd.img,kernel_args=root=LABEL=distro-root rw console=ttyS0 $splash" \
             --network "$network" \
             "${display[@]}" --noautoconsole
         echo "created: $name ($uri)"
