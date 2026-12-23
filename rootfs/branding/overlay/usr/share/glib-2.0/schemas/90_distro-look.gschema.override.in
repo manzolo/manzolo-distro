@@ -1,0 +1,16 @@
+# What a GTK program asks at its start: the theme, the fonts, the icons, the
+# pointer. Filled in from branding/look.conf. On Wayland GTK reads these
+# settings and not ~/.config/gtk-3.0/settings.ini, which is why they are
+# here; a person changes them with gsettings, for themselves only.
+# accent-color is for the programs of GNOME (libadwaita), which draw their
+# own theme and only take one of nine names.
+[org.gnome.desktop.interface]
+gtk-theme='Distro-dark'
+color-scheme='prefer-dark'
+accent-color='@ACCENT_NAME@'
+font-name='@FONT@ @FONT_SIZE@'
+document-font-name='@FONT@ @FONT_SIZE@'
+monospace-font-name='@FONT_MONO@ @FONT_MONO_SIZE@'
+icon-theme='@ICONS@'
+cursor-theme='@CURSOR@'
+cursor-size=24

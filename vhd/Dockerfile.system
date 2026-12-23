@@ -7,11 +7,15 @@ FROM ${BASE}
 # Graphics cards want their firmware (Debian keeps it in non-free-firmware):
 # without it a real PC falls back to a plain frame buffer, with no 3D.
 # contrib and non-free too, so that the NVIDIA driver can be installed later.
+# The Wi-Fi cards too: Intel, Realtek, Atheros, MediaTek and Broadcom.
+# Intel's sound chips of the last years want theirs too, where there is sound.
 RUN sed -i 's/^Components: main$/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources \
  && apt-get update \
- && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+ && sound="" && if dpkg -s pipewire >/dev/null 2>&1; then sound="firmware-sof-signed alsa-ucm-conf"; fi \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $sound \
       linux-image-amd64 dmsetup busybox \
       firmware-amd-graphics firmware-intel-graphics firmware-nvidia-graphics firmware-misc-nonfree \
+      firmware-iwlwifi firmware-realtek firmware-atheros firmware-mediatek firmware-brcm80211 \
  && cloud=$(dpkg-query -W -f '${Package}\n' 'linux-image-*cloud*' 2>/dev/null || true) \
  && if [ -n "$cloud" ]; then DEBIAN_FRONTEND=noninteractive apt-get purge -y $cloud; fi \
  && mkdir -p /etc/initramfs-tools/scripts/local-top \

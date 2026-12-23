@@ -1,0 +1,8 @@
+[Unit]
+Description=The GTK 3 programs light or dark, as the shell is
+PartOf=graphical-session.target
+After=distro-ready.service
+
+[Service]
+ExecStart=/usr/local/bin/distro-gtk-theme
+Restart=on-failure

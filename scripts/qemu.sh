@@ -34,9 +34,9 @@ args=(
     -no-reboot
 )
 # NEEDS_3D: the compositor wants real OpenGL, so the VM gets virgl (the
-# host's GPU through QEMU). Without it, plain virtio-vga.
+# host's GPU through QEMU). Without it, or with NO_3D=1, plain virtio-vga.
 vga=virtio-vga; window=gtk; headless=none
-if [[ -e "$here/rootfs/profiles/$profile/NEEDS_3D" ]]; then
+if [[ -e "$here/rootfs/profiles/$profile/NEEDS_3D" && -z ${NO_3D:-} ]]; then
     vga=virtio-vga-gl; window=gtk,gl=on; headless=egl-headless
 fi
 if [[ $graphical == yes ]]; then
@@ -69,6 +69,7 @@ case "$mode" in
             # With 3D QEMU has no picture to give ("no surface"): the guest
             # takes the screenshot itself and we read it from the disk image.
             . "$here/distro.conf"
+            [[ -f "$here/distro.local.conf" ]] && . "$here/distro.local.conf"
             timeout "${BOOT_TIMEOUT:-180}" qemu-system-x86_64 "${args[@]}" \
                 -append "$cmdline distro.bootreport distro.shot distro.hold=${SHOT_HOLD:-20}" \
                 -display "$headless" -monitor none -serial "file:$log" || true

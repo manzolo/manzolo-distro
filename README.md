@@ -10,17 +10,17 @@ ISO for BIOS and UEFI.
 **Want to build your own?** Read [docs/HOWTO.md](docs/HOWTO.md): it explains
 every piece and what to change.
 
-## Where it stands (0.5.0, 2026-12-20)
+## Where it stands (0.7.0, 2026-12-23)
 
 Debian 13 (trixie) base, three profiles to choose from at build time:
 
 | Profile | What you get | On disk | Ready after |
 |---|---|---|---|
-| `shell` | a console | 252 MB | about 2.2 s |
-| `desktop` | labwc (Wayland) with a bar, a terminal and Firefox: the light desktop | 995 MB | about 3.6 s |
-| `dms` | niri with DankMaterialShell, the Ptyxis terminal and Firefox | 1.4 GB | about 9 s |
+| `shell` | a console | 382 MB | about 2.4 s |
+| `desktop` | labwc (Wayland) with a bar, a terminal and Firefox: the light desktop | 1.3 GB | about 3.4 s |
+| `dms` | niri with DankMaterialShell, the Ptyxis terminal and Firefox | 1.7 GB | about 10 s |
 
-![The desktop profile](docs/screenshots/desktop-browser.png)
+![The desktop profile](docs/screenshots/desktop-programs.png)
 
 ![The dms profile](docs/screenshots/dms-terminal.png)
 
@@ -35,7 +35,9 @@ From the live ISO, the "Install to disk" icon in the dock: choose the disk,
 a name and a password, confirm, and the system is copied; switched off and
 on again without the ISO, it starts from the disk at its login window,
 where the password chosen lets you in. Filmed in QEMU by
-`docs/video/install-take.py`, the way a person would do it. With voice and subtitles in
+`docs/video/install-take.py`, the way a person would do it, with version
+0.6.3: the steps are the same, the colours have changed since. With voice
+and subtitles in
 [English](https://github.com/manzolo/manzolo-distro/releases/download/videos-2/manzolo-distro-install.en.mp4)
 and [Italian](https://github.com/manzolo/manzolo-distro/releases/download/videos-2/manzolo-distro-install.it.mp4).
 
@@ -48,10 +50,14 @@ and [Italian](https://github.com/manzolo/manzolo-distro/releases/download/videos
   manager, [Manzolo Commander](https://github.com/manzolo/manzolo-commander),
   with the wastebasket, USB sticks and a small player for songs and videos
   in its preview (free formats: ogg, webm, mkv, flac, mp3).
-- Dark theme everywhere. `Super+T` is the terminal and `Super+B` the browser
-  in both graphical profiles.
-- The author's package repository is configured (nothing is installed from
-  it by default): `sudo apt install ssh-manager` and friends just work.
+- One look for everything, from the boot screen to the programs: dark, one
+  accent, one font, all of it in
+  [one file](rootfs/branding/look.conf). `Super+Space` is the list of the
+  programs, `Super+T` the terminal and `Super+B` the browser in both
+  graphical profiles.
+- The author's package repository is configured: Manzolo Commander and
+  Manzolo Notepad come from it in the graphical profiles, nothing else by
+  default, and `sudo apt install ssh-manager` and friends just work.
 - By default the user has no password and logs in by itself: fine for a
   local test VM. Set `DISTRO_PASSWORD` in `distro.local.conf` for real use.
 
@@ -62,6 +68,7 @@ and [Italian](https://github.com/manzolo/manzolo-distro/releases/download/videos
     make boot-time       # boot headless, print the time, fail if over budget
     make screenshot      # save out/<profile>/screen.png (graphical profiles)
     make tour            # use it through the keyboard, save docs/screenshots/
+    make sheet           # the look and those pictures on one page, out/sheet.html
     make vm              # the same image as a libvirt VM
     make vm-rm           # remove that VM
     make vhd             # a disk file that Ventoy boots on a real PC (UEFI)
@@ -84,7 +91,9 @@ run as root.
     rootfs/base/packages.list    the packages every profile gets
     rootfs/base/overlay/         our files, copied over the root filesystem
     rootfs/base/apt/             extra package repositories and their keys
-    rootfs/branding/             the wallpaper
+    rootfs/branding/             the look (look.conf), the words of the bar and
+                                 menus, the wallpaper, the logo, and the
+                                 scripts that turn them into themes
     rootfs/profiles/<name>/      packages.list, BOOT_BUDGET_MS, and optionally
                                  overlay/, apt/, setup.sh and marker files
     scripts/build.sh             docker build, export, pack
@@ -93,6 +102,7 @@ run as root.
     scripts/boot-time.sh         measures the boot and checks the budget
     scripts/libvirt.sh           the image as a libvirt VM
     scripts/tour.sh, hmp.py      type in the guest and take the pictures
+    scripts/sheet.py             the look and the pictures on one page
     iso/                         the live ISO, and distro-install, which copies
                                  it to a disk
     iso/gui/                     its graphical face (GTK 3, C), with its test

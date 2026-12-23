@@ -1,0 +1,7 @@
+# For the GTK 3 programs that run through Xwayland: on Wayland they take
+# these from the schema (90_distro-look.gschema.override).
+[Settings]
+gtk-theme-name=Distro-dark
+gtk-icon-theme-name=@ICONS@
+gtk-cursor-theme-name=@CURSOR@
+gtk-font-name=@FONT@ @FONT_SIZE@

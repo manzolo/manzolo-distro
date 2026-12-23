@@ -24,8 +24,11 @@ mksquashfs "$root" "$tree/live/filesystem.squashfs" -comp xz -noappend -quiet -e
 # serial line (the tests in QEMU) still gets a login. "splash": the boot
 # screen of the graphical profiles (plymouth; Esc shows the messages), which
 # without plymouth.ignore-serial-consoles would give way to ttyS0.
+# The colours: a text screen has sixteen, and brown is its orange.
 cat > "$tree/boot/grub/grub.cfg" <<CFG
 set timeout=3
+set menu_color_normal=light-gray/black
+set menu_color_highlight=white/brown
 menuentry "$DISTRO_NAME $VERSION (live)" {
     linux /live/vmlinuz boot=live console=ttyS0 console=tty0 quiet splash plymouth.ignore-serial-consoles
     initrd /live/initrd.img

@@ -6,5 +6,5 @@
 [ -r /etc/default/keyboard ] && . /etc/default/keyboard
 [ -r /etc/locale.conf ] && . /etc/locale.conf
 export XKB_DEFAULT_LAYOUT="${XKBLAYOUT:-us}" LANG="${LANG:-C.UTF-8}"
-export WLR_RENDERER=pixman GTK_THEME=Adwaita:dark
+export WLR_RENDERER=pixman
 exec cage -d -s -- /usr/local/sbin/distro-greeter

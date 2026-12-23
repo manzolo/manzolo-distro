@@ -17,6 +17,7 @@ hmp() { "$here/scripts/hmp.py" "$sock" "$@"; }
 mkdir -p "$shots"
 
 boot() {            # boot in the background and wait for the session
+    rm -f "$log"    # the report of the last boot is not that of this one
     PROFILE=$profile "$here/scripts/qemu.sh" monitor &
     qemu=$!
     for _ in $(seq 1 600); do
@@ -48,37 +49,76 @@ case "$profile" in
         finish
         ;;
     desktop)
-        TOUR_HOLD=45 boot 5
-        hmp shot "$shots/desktop-first-boot.png"; echo "saved docs/screenshots/desktop-first-boot.png"
-        hmp type "$DISTRO_KEYBOARD" $'cat /etc/os-release; systemd-analyze\n'
-        sleep 2
-        hmp shot "$shots/desktop-terminal.png"; echo "saved docs/screenshots/desktop-terminal.png"
+        picture() { hmp shot "$shots/desktop-$1.png"; echo "saved docs/screenshots/desktop-$1.png"; }
+        TOUR_HOLD=110 boot 5
+        picture first-boot
+        hmp type "$DISTRO_KEYBOARD" $'cat /etc/os-release; systemd-analyze\n'; sleep 2
+        picture terminal
+        # The list of the programs, and two of them opened from it.
+        hmp key meta_l-spc; sleep 2
+        picture launcher
+        hmp type "$DISTRO_KEYBOARD" $'comm\n'; sleep 5
+        hmp key meta_l-spc; sleep 2
+        hmp type "$DISTRO_KEYBOARD" $'note\n'; sleep 5
+        picture programs
         hmp key meta_l-b; sleep 18
-        hmp shot "$shots/desktop-browser.png"; echo "saved docs/screenshots/desktop-browser.png"
+        picture browser
+        # The way out: the power list, then the login window.
+        hmp key meta_l-t; sleep 2
+        hmp type "$DISTRO_KEYBOARD" $'distro-power\n'; sleep 2
+        picture power
+        hmp key esc; sleep 1
+        hmp type "$DISTRO_KEYBOARD" $'labwc --exit\n'; sleep 5
+        picture login
         finish
         ;;
     dms)
-        # First boot: the welcome window of the shell.
+        # First boot: the desktop as it comes out of the box.
         TOUR_HOLD=14 boot 6
         hmp key ctrl-print; sleep 3
         finish
-        # Second boot: the desktop, the launcher, the terminal.
-        TOUR_HOLD=85 boot 14
-        hmp key ctrl-print; sleep 3
+        # Second boot, with what the shell wrote for itself at the first: the
+        # launcher, the terminal, the control centre dark and light, the file
+        # manager with the editor, the browser.
+        TOUR_HOLD=150 boot 14
         hmp key meta_l-spc; sleep 3
-        hmp type "$DISTRO_KEYBOARD" "ptyxis"; sleep 2
+        hmp type "$DISTRO_KEYBOARD" "manzolo"; sleep 2
         hmp key ctrl-print; sleep 3
         hmp key esc; sleep 1
         hmp key meta_l-t; sleep 8
         hmp type "$DISTRO_KEYBOARD" $'cat /etc/os-release; systemd-analyze\n'; sleep 3
-        hmp key ctrl-print; sleep 3
+        hmp key ctrl-print; sleep 6
         hmp type "$DISTRO_KEYBOARD" $'dms ipc call control-center open\n'; sleep 3
         hmp key ctrl-print; sleep 3
         hmp key esc; sleep 1
+        hmp type "$DISTRO_KEYBOARD" $'dms ipc call theme light; dms ipc call control-center open\n'; sleep 4
+        hmp key ctrl-print; sleep 3
+        hmp key esc; sleep 1
+        hmp type "$DISTRO_KEYBOARD" $'dms ipc call theme dark\n'; sleep 2
+        for program in commander notepad; do
+            hmp key meta_l-spc; sleep 2
+            hmp type "$DISTRO_KEYBOARD" "$program"; sleep 2
+            hmp key ret; sleep 4
+        done
+        hmp type "$DISTRO_KEYBOARD" $'shopping list\nmilk\nbread'; sleep 2
+        hmp key ctrl-print; sleep 3
         hmp key meta_l-b; sleep 20
         hmp key ctrl-print; sleep 3
         finish
-        collect dms-welcome dms-desktop dms-launcher dms-terminal dms-control-center dms-browser
+        # Third boot, the login window: with the automatic login taken off
+        # the disk, and without the 3D it does not need, so that the picture
+        # can be taken from outside. (No session comes up: the guest says
+        # that its boot is over half a minute later.)
+        config=$(mktemp)
+        debugfs -R "cat /etc/greetd/config.toml" "$out/disk.img" 2>/dev/null \
+            | sed '/^# Automatic login/,$d' > "$config"
+        printf '%s\n' "cd /etc/greetd" "rm config.toml" "write $config config.toml" \
+            | debugfs -w -f - "$out/disk.img" >/dev/null 2>&1
+        rm -f "$config"
+        NO_3D=1 TOUR_HOLD=10 boot 2
+        hmp shot "$shots/dms-login.png"; echo "saved docs/screenshots/dms-login.png"
+        finish
+        collect dms-desktop dms-launcher dms-terminal dms-control-center dms-light dms-programs dms-browser
         ;;
     *)
         echo "no tour for profile $profile" >&2

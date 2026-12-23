@@ -1,0 +1,36 @@
+# Windows and menus of labwc. Filled in from branding/look.conf: no colour
+# is chosen here. The pictures of the buttons are the SVG files next to this
+# one, in the colour of the text; the pointer over a button lights it up by
+# itself. A person changes what they like in ~/.config/labwc/themerc-override.
+border.width: 1
+window.titlebar.padding.width: 6
+window.titlebar.padding.height: 4
+window.button.width: 28
+window.button.height: 24
+window.button.spacing: 2
+window.button.hover.bg.corner-radius: 6
+window.label.text.justify: center
+window.active.title.bg.color: @BG@
+window.inactive.title.bg.color: @BG_ALT@
+window.active.label.text.color: @FG@
+window.inactive.label.text.color: @FG_DIM@
+window.active.border.color: @LINE@
+window.inactive.border.color: @LINE@
+window.active.button.unpressed.image.color: @FG@
+window.inactive.button.unpressed.image.color: @FG_DIM@
+
+menu.border.width: 1
+menu.border.color: @LINE@
+menu.items.padding.x: 14
+menu.items.padding.y: 7
+menu.items.bg.color: @BG@
+menu.items.text.color: @FG@
+menu.items.active.bg.color: @ACCENT@
+menu.items.active.text.color: @ACCENT_FG@
+menu.separator.color: @LINE@
+menu.separator.padding.height: 5
+
+osd.bg.color: @BG@
+osd.border.color: @LINE@
+osd.border.width: 1
+osd.label.text.color: @FG@

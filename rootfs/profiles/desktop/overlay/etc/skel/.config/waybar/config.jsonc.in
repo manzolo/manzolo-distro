@@ -1,0 +1,87 @@
+// The bar of the desktop profile: the programs, the open windows, the
+// state of the machine. Nothing is written on it but the time: a launcher
+// is the icon of its program, and says its name when the pointer rests.
+// A launcher brings its program to the front if it is already open, and
+// starts it otherwise (distro-open); on the terminal and the browser the
+// middle button opens another one. Nothing is started as a child of the bar
+// (setsid): it would end with it.
+// The pictures are in style.css; the words come from branding/words/.
+{
+    "layer": "top",
+    "position": "bottom",
+    "height": 40,
+    "spacing": 0,
+    "modules-left": ["custom/programs", "custom/terminal", "custom/files", "custom/browser", "custom/editor"],
+    "modules-center": ["wlr/taskbar"],
+    "modules-right": ["network", "pulseaudio", "clock", "custom/power"],
+    "custom/programs": {
+        "format": " ",
+        "on-click": "distro-programs",
+        "tooltip-format": "@SAY_PROGRAMS@  (Super+Space)"
+    },
+    "custom/terminal": {
+        "format": " ",
+        "on-click": "distro-open foot foot",
+        "on-click-middle": "setsid -f foot",
+        "tooltip-format": "@SAY_TERMINAL@  (Super+T)"
+    },
+    "custom/files": {
+        "format": " ",
+        "on-click": "distro-open it.manzolo.Commander manzolo-commander",
+        "tooltip-format": "@SAY_FILES@"
+    },
+    "custom/browser": {
+        "format": " ",
+        "on-click": "distro-open firefox-esr firefox-esr",
+        "on-click-middle": "setsid -f firefox-esr",
+        "tooltip-format": "@SAY_BROWSER@  (Super+B)"
+    },
+    "custom/editor": {
+        "format": " ",
+        "on-click": "distro-open it.manzolo.Notepad manzolo-notepad",
+        "tooltip-format": "@SAY_EDITOR@"
+    },
+    "wlr/taskbar": {
+        "format": "{icon} {title:.24}",
+        // "notes.txt — Manzolo Notepad": the program is the icon already
+        "rewrite": {"^(.+) —( M.*| )?$": "$1"},
+        "icon-size": 18,
+        "icon-theme": "@ICONS@",
+        "tooltip-format": "{title}",
+        "on-click": "minimize-raise",
+        "on-click-middle": "close"
+    },
+    "network": {
+        "interval": 5,
+        "format": " ",
+        "format-disconnected": " ",
+        // not the address: this version shows the last one announced, which
+        // is the IPv6 one
+        "tooltip-format": "{ifname}",
+        "tooltip-format-wifi": "{essid}  {signalStrength}%",
+        "tooltip-format-disconnected": "@SAY_NO_NETWORK@",
+        "on-click": "distro-open distro-wifi distro-wifi"
+    },
+    "pulseaudio": {
+        "format": " ",
+        "format-muted": " ",
+        // the picture follows the level (style.css): {icon} is a word here,
+        // the one that says the sound is off
+        "states": {"zero": 0, "low": 33, "medium": 66},
+        "format-icons": {"default": "", "default-muted": "  ·  @SAY_MUTED@"},
+        "tooltip-format": "@SAY_VOLUME@ {volume}%{icon}",
+        // what PipeWire plays to on a machine without a sound card
+        "ignored-sinks": ["Dummy Output"],
+        "scroll-step": 5,
+        "on-click": "wpctl set-mute @@DEFAULT_AUDIO_SINK@@ toggle"
+    },
+    "clock": {
+        "format": "{:L%H:%M  ·  %a %d}",
+        "tooltip-format": "{:L%A %d %B %Y}"
+    },
+    "custom/power": {
+        "format": " ",
+        "on-click": "distro-power",
+        "tooltip-format": "@SAY_POWER@"
+    }
+}

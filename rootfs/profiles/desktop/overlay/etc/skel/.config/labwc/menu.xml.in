@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<!-- Right click on the desktop. The words come from branding/words/. -->
+<openbox_menu>
+  <menu id="root-menu" label="">
+    <item label="@SAY_PROGRAMS@…">
+      <action name="Execute" command="distro-programs" />
+    </item>
+    <separator />
+    <item label="@SAY_TERMINAL@">
+      <action name="Execute" command="foot" />
+    </item>
+    <item label="@SAY_FILES@">
+      <action name="Execute" command="distro-open it.manzolo.Commander manzolo-commander" />
+    </item>
+    <item label="@SAY_BROWSER@">
+      <action name="Execute" command="firefox-esr" />
+    </item>
+    <item label="@SAY_EDITOR@">
+      <action name="Execute" command="distro-open it.manzolo.Notepad manzolo-notepad" />
+    </item>
+    <separator />
+    <item label="@SAY_POWER@…">
+      <action name="Execute" command="distro-power" />
+    </item>
+  </menu>
+</openbox_menu>

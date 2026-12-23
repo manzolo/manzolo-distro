@@ -42,6 +42,14 @@ typedef struct {
 
 static App app;
 
+/* Italian if the system speaks it, English otherwise. */
+static gboolean italian(void)
+{
+    const char *l = g_getenv("LANG");
+    return l && g_str_has_prefix(l, "it");
+}
+#define T(en, it) (italian() ? (it) : (en))
+
 static char **command_argv(const char *extra, GError **error)
 {
     const char *command = g_getenv("DISTRO_INSTALL");
@@ -97,13 +105,15 @@ static void update_form(void)
     const char *again = gtk_entry_get_text(GTK_ENTRY(app.again));
     const char *hint = "";
     if (!chosen_disk())
-        hint = "Choose the disk to install on.";
+        hint = T("Choose the disk to install on.", "Scegli il disco su cui installare.");
     else if (!valid_hostname(host))
-        hint = "The name of the PC: letters, digits and dashes, no dash at the ends.";
+        hint = T("The name of the PC: letters, digits and dashes, no dash at the ends.",
+                 "Il nome del PC: lettere, cifre e trattini, ma non all'inizio o alla fine.");
     else if (!*pw)
-        hint = "Choose a password: it is the one sudo will ask.";
+        hint = T("Choose a password: it is the one sudo will ask.",
+                 "Scegli una password: è quella che chiederà sudo.");
     else if (strcmp(pw, again) != 0)
-        hint = "The two passwords differ.";
+        hint = T("The two passwords differ.", "Le due password sono diverse.");
     gtk_label_set_text(GTK_LABEL(app.hint), hint);
     gtk_widget_set_sensitive(app.install, *hint == '\0');
 }
@@ -144,7 +154,7 @@ static void load_disks(void)
             continue;
         gboolean used = strcmp(f[3], "1") == 0;
         g_autofree char *text = g_strdup_printf("/dev/%s   %s   %s%s", f[0], f[1],
-            *f[2] ? f[2] : "", used ? "   (in use: unmount it first)" : "");
+            *f[2] ? f[2] : "", used ? T("   (in use: unmount it first)", "   (in uso: prima va smontato)") : "");
         GtkWidget *radio = gtk_radio_button_new_with_label(app.disk_group, text);
         app.disk_group = gtk_radio_button_get_group(GTK_RADIO_BUTTON(radio));
         g_object_set_data_full(G_OBJECT(radio), "disk", g_strdup_printf("/dev/%s", f[0]), g_free);
@@ -170,13 +180,16 @@ static void load_disks(void)
     }
     gtk_widget_show_all(app.disks_box);
     if (!out) {
-        g_autofree char *text = g_strdup_printf("The disks could not be read%s%s. This works only "
-            "in the live system started from the ISO.", *why ? ": " : "", why);
+        g_autofree char *text = g_strdup_printf(
+            T("The disks could not be read%s%s. This works only in the live system started from the ISO.",
+              "I dischi non si riescono a leggere%s%s. Funziona solo nel sistema live avviato dalla ISO."),
+            *why ? ": " : "", why);
         gtk_label_set_text(GTK_LABEL(app.no_disks), text);
     }
     else if (!usable)
         gtk_label_set_text(GTK_LABEL(app.no_disks),
-            "No disk to install on. The disk this live system came from is never offered.");
+            T("No disk to install on. The disk this live system came from is never offered.",
+              "Nessun disco su cui installare. Quello da cui è partito il sistema live non viene mai proposto."));
     else
         gtk_label_set_text(GTK_LABEL(app.no_disks), "");
     gtk_widget_set_visible(app.no_disks, !out || !usable);
@@ -214,22 +227,26 @@ static GtkWidget *form_page(void)
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
     gtk_container_set_border_width(GTK_CONTAINER(box), 18);
 
-    gtk_box_pack_start(GTK_BOX(box), dim_label(
+    gtk_box_pack_start(GTK_BOX(box), dim_label(T(
         "Copies the system of the live medium (not the changes made in this session) to a "
-        "disk, which then starts by itself."), FALSE, FALSE, 0);
+        "disk, which then starts by itself.",
+        "Copia il sistema del supporto live (non le modifiche fatte in questa sessione) su un "
+        "disco, che poi si avvia da solo.")), FALSE, FALSE, 0);
 
     /* The window must stay short: on the dms desktop the dock covers the
      * bottom of the screen. Hence "Look again" beside the heading. */
     GtkWidget *disk_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
-    gtk_box_pack_start(GTK_BOX(disk_row), heading("Disk"), TRUE, TRUE, 0);
-    GtkWidget *rescan = gtk_button_new_with_mnemonic("_Look again");
+    gtk_box_pack_start(GTK_BOX(disk_row), heading(T("Disk", "Disco")), TRUE, TRUE, 0);
+    GtkWidget *rescan = gtk_button_new_with_mnemonic(T("_Look again", "_Cerca ancora"));
     gtk_widget_set_name(rescan, "rescan");
     gtk_widget_set_valign(rescan, GTK_ALIGN_END);
     g_signal_connect(rescan, "clicked", G_CALLBACK(load_disks), NULL);
     gtk_box_pack_end(GTK_BOX(disk_row), rescan, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(box), disk_row, FALSE, FALSE, 0);
-    gtk_box_pack_start(GTK_BOX(box), dim_label(
-        "The whole disk is erased: other systems and files on it are lost."), FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(box), dim_label(T(
+        "The whole disk is erased: other systems and files on it are lost.",
+        "Il disco viene cancellato tutto: gli altri sistemi e i file che contiene vanno persi.")),
+        FALSE, FALSE, 0);
     app.disks_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
     gtk_box_pack_start(GTK_BOX(box), app.disks_box, FALSE, FALSE, 0);
     app.no_disks = gtk_label_new("");
@@ -239,7 +256,7 @@ static GtkWidget *form_page(void)
     gtk_widget_set_no_show_all(app.no_disks, TRUE);
     gtk_box_pack_start(GTK_BOX(box), app.no_disks, FALSE, FALSE, 0);
 
-    gtk_box_pack_start(GTK_BOX(box), heading("This computer"), FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(box), heading(T("This computer", "Questo computer")), FALSE, FALSE, 0);
     GtkWidget *grid = gtk_grid_new();
     gtk_grid_set_row_spacing(GTK_GRID(grid), 6);
     gtk_grid_set_column_spacing(GTK_GRID(grid), 12);
@@ -251,8 +268,8 @@ static GtkWidget *form_page(void)
     g_signal_connect(app.hostname, "changed", G_CALLBACK(on_form_changed), NULL);
     app.password = password_entry("password");
     app.again = password_entry("password-again");
-    g_autofree char *user_text = g_strdup_printf("%s (it stays the same)", app.user);
-    const char *labels[] = { "_Name", "User", "_Password", "_Again" };
+    g_autofree char *user_text = g_strdup_printf(T("%s (it stays the same)", "%s (resta lo stesso)"), app.user);
+    const char *labels[] = { T("_Name", "_Nome"), T("User", "Utente"), "_Password", T("_Again", "_Ripeti") };
     GtkWidget *fields[] = { app.hostname, gtk_label_new(user_text), app.password, app.again };
     gtk_label_set_xalign(GTK_LABEL(fields[1]), 0);
     for (int i = 0; i < 4; i++) {
@@ -265,10 +282,12 @@ static GtkWidget *form_page(void)
         gtk_grid_attach(GTK_GRID(grid), fields[i], 1, i, 1, 1);
     }
     gtk_box_pack_start(GTK_BOX(box), grid, FALSE, FALSE, 0);
-    gtk_box_pack_start(GTK_BOX(box), dim_label(
-        "From now on sudo asks for this password."), FALSE, FALSE, 0);
-    app.autologin = gtk_check_button_new_with_mnemonic(
-        "Log in _automatically at start (otherwise the password is asked)");
+    gtk_box_pack_start(GTK_BOX(box), dim_label(T(
+        "From now on sudo asks for this password.",
+        "Da qui in poi sudo chiede questa password.")), FALSE, FALSE, 0);
+    app.autologin = gtk_check_button_new_with_mnemonic(T(
+        "Log in _automatically at start (otherwise the password is asked)",
+        "Entra _automaticamente all'avvio (altrimenti viene chiesta la password)"));
     gtk_widget_set_name(app.autologin, "autologin");
     gtk_box_pack_start(GTK_BOX(box), app.autologin, FALSE, FALSE, 0);
 
@@ -279,7 +298,7 @@ static GtkWidget *form_page(void)
     gtk_label_set_xalign(GTK_LABEL(app.hint), 0);
     gtk_label_set_line_wrap(GTK_LABEL(app.hint), TRUE);
     gtk_box_pack_start(GTK_BOX(bottom), app.hint, TRUE, TRUE, 0);
-    app.install = gtk_button_new_with_mnemonic("_Install…");
+    app.install = gtk_button_new_with_mnemonic(T("_Install…", "_Installa…"));
     gtk_widget_set_name(app.install, "install");
     gtk_style_context_add_class(gtk_widget_get_style_context(app.install), "destructive-action");
     g_signal_connect(app.install, "clicked", G_CALLBACK(on_install), NULL);
@@ -307,12 +326,34 @@ static gboolean on_pulse(gpointer data)
     return G_SOURCE_CONTINUE;
 }
 
+/* The steps distro-install prints, for the label above the bar. The log
+ * keeps its own words, which are English: they are what one looks up. A step
+ * that is not here is shown as it comes (the tests look for one). */
+static char *step_text(const char *step)
+{
+    static const struct { const char *en, *it; } steps[] = {
+        { "^Checking (\\S+)$", "Controllo di \\1" },
+        { "^Erasing (\\S+) and making the partitions$", "Cancellazione di \\1 e nuove partizioni" },
+        { "^Copying the system (\\(.*\\))$", "Copia del sistema \\1" },
+        { "^Settings$", "Impostazioni" },
+        { "^Boot loader \\(UEFI and BIOS\\)$", "Programma di avvio (UEFI e BIOS)" },
+        { "^Done: .*$", "Fatto" },
+    };
+    for (gsize i = 0; italian() && i < G_N_ELEMENTS(steps); i++) {
+        g_autoptr(GRegex) re = g_regex_new(steps[i].en, 0, 0, NULL);
+        if (g_regex_match(re, step, 0, NULL))
+            return g_regex_replace(re, step, -1, 0, steps[i].it, 0, NULL);
+    }
+    return g_strdup(step);
+}
+
 /* One line of output: "==> step" names the step; while copying, rsync
  * rewrites one line with \r and its percentage. */
 static void take_line(const char *line, gboolean rewritten)
 {
     if (g_str_has_prefix(line, "==> ")) {
-        gtk_label_set_text(GTK_LABEL(app.step), line + 4);
+        g_autofree char *step = step_text(line + 4);
+        gtk_label_set_text(GTK_LABEL(app.step), step);
         app.copying = g_str_has_prefix(line + 4, "Copying");
         if (g_str_has_prefix(line + 4, "Erasing"))
             app.erased = TRUE;
@@ -406,10 +447,13 @@ static void on_install(void)
     if (!radio)
         return;
     const char *disk = g_object_get_data(G_OBJECT(radio), "disk");
-    g_autofree char *title = g_markup_printf_escaped("<big><b>Erase %s and install?</b></big>", disk);
+    g_autofree char *title = g_markup_printf_escaped(T("<big><b>Erase %s and install?</b></big>",
+                                                       "<big><b>Cancellare %s e installare?</b></big>"), disk);
     gtk_label_set_markup(GTK_LABEL(app.confirm_title), title);
-    g_autofree char *text = g_strdup_printf("%s\n\nEverything on this disk is lost. This cannot be undone.",
-                                            gtk_button_get_label(GTK_BUTTON(radio)));
+    g_autofree char *text = g_strdup_printf(
+        T("%s\n\nEverything on this disk is lost. This cannot be undone.",
+          "%s\n\nTutto quello che c'è su questo disco va perso. Non si può tornare indietro."),
+        gtk_button_get_label(GTK_BUTTON(radio)));
     gtk_label_set_text(GTK_LABEL(app.confirm_text), text);
     gtk_stack_set_visible_child_name(GTK_STACK(app.stack), "confirm");
 }
@@ -441,7 +485,8 @@ static void on_erase(void)
     if (fd < 0 || write(fd, pw, strlen(pw)) != (ssize_t)strlen(pw) || write(fd, "\n", 1) != 1) {
         if (fd >= 0)
             close(fd);
-        take_line("The password could not be passed on to the installer.", FALSE);
+        take_line(T("The password could not be passed on to the installer.",
+                    "La password non è arrivata all'installatore."), FALSE);
         finish(1);
         return;
     }
@@ -461,7 +506,8 @@ static void on_erase(void)
     GSubprocess *proc = argv ? g_subprocess_newv((const char *const *)argv,
         G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_MERGE, &error) : NULL;
     if (!proc) {
-        take_line(error ? error->message : "distro-install could not be started.", FALSE);
+        take_line(error ? error->message : T("distro-install could not be started.",
+                                             "distro-install non è partito."), FALSE);
         finish(1);
         return;
     }
@@ -490,10 +536,10 @@ static GtkWidget *confirm_page(void)
     gtk_box_pack_start(GTK_BOX(box), app.confirm_text, FALSE, FALSE, 0);
     GtkWidget *buttons = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
     gtk_widget_set_halign(buttons, GTK_ALIGN_END);
-    GtkWidget *cancel = gtk_button_new_with_mnemonic("_Cancel");
+    GtkWidget *cancel = gtk_button_new_with_mnemonic(T("_Cancel", "_Annulla"));
     gtk_widget_set_name(cancel, "cancel");
     g_signal_connect(cancel, "clicked", G_CALLBACK(on_cancel), NULL);
-    app.erase = gtk_button_new_with_mnemonic("_Erase and install");
+    app.erase = gtk_button_new_with_mnemonic(T("_Erase and install", "_Cancella e installa"));
     gtk_widget_set_name(app.erase, "erase");
     gtk_style_context_add_class(gtk_widget_get_style_context(app.erase), "destructive-action");
     g_signal_connect(app.erase, "clicked", G_CALLBACK(on_erase), NULL);
@@ -507,7 +553,7 @@ static GtkWidget *work_page(void)
 {
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
     gtk_container_set_border_width(GTK_CONTAINER(box), 18);
-    app.step = gtk_label_new("Starting");
+    app.step = gtk_label_new(T("Starting", "Avvio"));
     gtk_widget_set_name(app.step, "step");
     gtk_label_set_xalign(GTK_LABEL(app.step), 0);
     gtk_label_set_ellipsize(GTK_LABEL(app.step), PANGO_ELLIPSIZE_END);
@@ -515,7 +561,8 @@ static GtkWidget *work_page(void)
     app.progress = gtk_progress_bar_new();
     gtk_widget_set_name(app.progress, "progress");
     gtk_box_pack_start(GTK_BOX(box), app.progress, FALSE, FALSE, 0);
-    app.work_note = dim_label("Do not switch off the computer. The copy takes a few minutes.");
+    app.work_note = dim_label(T("Do not switch off the computer. The copy takes a few minutes.",
+                                "Non spegnere il computer. La copia dura qualche minuto."));
     gtk_widget_set_name(app.work_note, "work-note");
     gtk_box_pack_start(GTK_BOX(box), app.work_note, FALSE, FALSE, 0);
     app.log = gtk_text_buffer_new(NULL);
@@ -527,7 +574,7 @@ static GtkWidget *work_page(void)
     GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL);
     gtk_widget_set_vexpand(scroll, TRUE);
     gtk_container_add(GTK_CONTAINER(scroll), app.log_view);
-    app.details = gtk_expander_new_with_mnemonic("_Details");
+    app.details = gtk_expander_new_with_mnemonic(T("_Details", "_Dettagli"));
     gtk_widget_set_name(app.details, "details");
     gtk_container_add(GTK_CONTAINER(app.details), scroll);
     gtk_widget_set_vexpand(app.details, TRUE);
@@ -548,7 +595,7 @@ static GtkWidget *work_page(void)
 
     GtkWidget *buttons = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
     gtk_widget_set_halign(buttons, GTK_ALIGN_END);
-    app.poweroff = gtk_button_new_with_mnemonic("_Switch off now");
+    app.poweroff = gtk_button_new_with_mnemonic(T("_Switch off now", "_Spegni adesso"));
     gtk_widget_set_name(app.poweroff, "poweroff");
     gtk_style_context_add_class(gtk_widget_get_style_context(app.poweroff), "suggested-action");
     gtk_widget_set_no_show_all(app.poweroff, TRUE);
@@ -571,8 +618,10 @@ static void on_poweroff(void)
         || !g_spawn_sync(NULL, argv, NULL, G_SPAWN_SEARCH_PATH | G_SPAWN_STDOUT_TO_DEV_NULL,
                          NULL, NULL, NULL, &err, &status, &error)
         || !g_spawn_check_wait_status(status, &error)) {
-        g_autofree char *text = g_strdup_printf("The computer could not be switched off (%s%s%s). "
-            "Switch it off from the menu, then take out the live medium.",
+        g_autofree char *text = g_strdup_printf(
+            T("The computer could not be switched off (%s%s%s). Switch it off from the menu, then "
+              "take out the live medium.",
+              "Il computer non si è spento (%s%s%s). Spegnilo dal menu, poi togli il supporto live."),
             error ? error->message : "", err && *err ? ": " : "", err ? g_strstrip(err) : "");
         gtk_label_set_text(GTK_LABEL(app.result_text), text);
         gtk_widget_set_sensitive(app.poweroff, TRUE);
@@ -597,20 +646,28 @@ static void finish(int status)
     gtk_widget_show(app.result_title);
     gtk_widget_show(app.result_text);
     if (status == 0) {
-        gtk_label_set_markup(GTK_LABEL(app.result_title), "<big><b>Installed</b></big>");
-        gtk_label_set_text(GTK_LABEL(app.result_text),
+        gtk_label_set_markup(GTK_LABEL(app.result_title), T("<big><b>Installed</b></big>",
+                                                                "<big><b>Installato</b></big>"));
+        gtk_label_set_text(GTK_LABEL(app.result_text), T(
             "Switch off the computer, take out the USB stick or DVD, then switch it on: "
-            "it starts from its disk.");
+            "it starts from its disk.",
+            "Spegni il computer, togli la chiavetta o il DVD, poi riaccendilo: parte dal suo disco."));
         gtk_widget_show(app.poweroff);
         g_signal_connect(app.poweroff, "clicked", G_CALLBACK(on_poweroff), NULL);
     } else {
-        gtk_label_set_markup(GTK_LABEL(app.result_title), "<big><b>Not installed</b></big>");
+        gtk_label_set_markup(GTK_LABEL(app.result_title), T("<big><b>Not installed</b></big>",
+                                                                "<big><b>Non installato</b></big>"));
         /* Whether the disk was touched: the step "Erasing" marks the point. */
-        g_autofree char *text = g_strdup_printf("%s\n\n%s The details below say where it stopped.",
-            app.last_line ? app.last_line : "distro-install stopped.",
-            app.erased ? "The disk was erased, but the installation did not finish: it does not "
-                         "start. Install again, or put back what it held from a backup."
-                       : "Nothing was written: the disk is as it was.");
+        g_autofree char *text = g_strdup_printf(
+            T("%s\n\n%s The details below say where it stopped.",
+              "%s\n\n%s I dettagli qui sotto dicono dove si è fermato."),
+            app.last_line ? app.last_line : T("distro-install stopped.", "distro-install si è fermato."),
+            app.erased ? T("The disk was erased, but the installation did not finish: it does not "
+                           "start. Install again, or put back what it held from a backup.",
+                           "Il disco è stato cancellato, ma l'installazione non è finita: non si "
+                           "avvia. Installa di nuovo, o rimetti quello che conteneva da una copia.")
+                       : T("Nothing was written: the disk is as it was.",
+                           "Non è stato scritto niente: il disco è com'era."));
         gtk_label_set_text(GTK_LABEL(app.result_text), text);
         gtk_expander_set_expanded(GTK_EXPANDER(app.details), TRUE);
     }
@@ -632,7 +689,7 @@ static void on_activate(GtkApplication *gtk_app)
     app.user = live_user();
     app.pending = g_string_new(NULL);
     app.window = gtk_application_window_new(gtk_app);
-    gtk_window_set_title(GTK_WINDOW(app.window), "Install to disk");
+    gtk_window_set_title(GTK_WINDOW(app.window), T("Install to disk", "Installa sul disco"));
     gtk_window_set_icon_name(GTK_WINDOW(app.window), "distro-install");
     gtk_window_set_default_size(GTK_WINDOW(app.window), 640, 520);
     g_signal_connect(app.window, "delete-event", G_CALLBACK(on_delete), NULL);
@@ -649,9 +706,6 @@ static void on_activate(GtkApplication *gtk_app)
 #ifndef DISTRO_INSTALL_GTK_NO_MAIN
 int main(int argc, char **argv)
 {
-    /* The distro is dark everywhere; GTK 3 on Wayland does not learn it from
-     * the desktop, and a setting made after start can be undone by it. */
-    g_setenv("GTK_THEME", "Adwaita:dark", FALSE);
     GtkApplication *gtk_app = gtk_application_new("it.manzolo.DistroInstall", G_APPLICATION_DEFAULT_FLAGS);
     g_signal_connect(gtk_app, "activate", G_CALLBACK(on_activate), NULL);
     int status = g_application_run(G_APPLICATION(gtk_app), argc, argv);

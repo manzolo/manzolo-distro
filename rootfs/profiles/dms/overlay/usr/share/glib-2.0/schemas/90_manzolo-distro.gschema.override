@@ -1,7 +1,9 @@
-# The terminal as on the author's own desktop: the Ubuntu palette (aubergine).
+# The terminal. "distro" is ~/.local/share/org.gnome.Ptyxis/palettes/
+# distro.palette, filled in from branding/look.conf: the colours of the
+# terminal of the desktop profile. Its font is left to the system's monospace
+# one, which is LOOK_FONT_MONO.
+# The folders of ls are bold blue: the dark one is 1.9:1 on aubergine, the
+# bright one 4.2:1.
 [org.gnome.Ptyxis.Profile]
-palette='Ubuntu'
-
-[org.gnome.Ptyxis]
-use-system-font=false
-font-name='DejaVu Sans Mono 10'
+palette='distro'
+bold-is-bright=true

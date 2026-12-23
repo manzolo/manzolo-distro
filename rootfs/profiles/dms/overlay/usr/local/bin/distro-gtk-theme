@@ -1,0 +1,19 @@
+#!/bin/sh
+# "Dark mode" in the control centre changes one setting of the programs,
+# color-scheme. Firefox and the programs of GNOME follow it; GTK 3 does not
+# know it, and goes by the name of its theme. This changes the one after the
+# other: without it the window to open a file stayed dark over a white
+# browser. A theme somebody chose is left alone.
+schema=org.gnome.desktop.interface
+follow() {
+    case "$(gsettings get $schema color-scheme)" in
+        *dark*) want=Distro-dark ;;
+        *) want=Distro ;;
+    esac
+    case "$(gsettings get $schema gtk-theme)" in
+        "'$want'") ;;
+        "'Distro'"|"'Distro-dark'") gsettings set $schema gtk-theme "$want" ;;
+    esac
+}
+follow
+gsettings monitor $schema color-scheme | while read -r _; do follow; done

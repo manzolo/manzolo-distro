@@ -1,0 +1,6 @@
+# For the plain GTK 4 programs, which have a dark half of their own.
+[Settings]
+gtk-application-prefer-dark-theme=1
+gtk-icon-theme-name=@ICONS@
+gtk-cursor-theme-name=@CURSOR@
+gtk-font-name=@FONT@ @FONT_SIZE@

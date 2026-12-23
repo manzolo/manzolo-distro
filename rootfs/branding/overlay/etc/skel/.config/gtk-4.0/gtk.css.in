@@ -1,0 +1,8 @@
+/* The accent, for the programs of GNOME (libadwaita): the terminal of the dms
+ * profile, and what somebody installs later. They would take one of nine
+ * colours from accent-color, but they ask the desktop portal for it, and
+ * xdg-desktop-portal-gtk does not know that setting: they would stay blue. */
+:root {
+    --accent-bg-color: @ACCENT@;
+    --accent-fg-color: @ACCENT_FG@;
+}

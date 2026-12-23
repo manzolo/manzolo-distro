@@ -59,6 +59,9 @@ if [ -n "$DISTRO_PASSWORD" ]; then
 else
     echo "$DISTRO_USER ALL=(ALL) NOPASSWD: ALL" > "$root/etc/sudoers.d/distro-user"
     chmod 440 "$root/etc/sudoers.d/distro-user"
+    # And no password at all, which is not the same as the locked account
+    # useradd makes: after a logout the login window refused everybody.
+    passwd --root "$root" -d "$DISTRO_USER" >/dev/null
 fi
 
 # The line shown above the login prompt on a text console.

@@ -1,5 +1,5 @@
 [Unit]
-Description=Wallpaper on first login, and tell boot-report when the desktop came up
+Description=The dock on first login, and tell boot-report when the desktop came up
 After=niri.service dms.service
 
 [Service]

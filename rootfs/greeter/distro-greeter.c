@@ -12,9 +12,15 @@
  *   start_session {cmd, env}             -> success | error
  *   cancel_session                        -> success
  *
+ * How it looks is not written here: the theme and the font are those of
+ * every GTK program of the distro, and the rest comes from a style sheet the
+ * build makes from branding/look.conf (greeter.css.in in branding/overlay).
+ *
  * Environment: DISTRO_SESSION (the command of the session, default
  * /usr/local/bin/distro-session), POWEROFF and REBOOT (default systemctl),
- * DISTRO_GREETER_BACKGROUND (the picture behind), DISTRO_GREETER_LOGO.
+ * DISTRO_GREETER_STYLE (the style sheet), DISTRO_GREETER_BACKGROUND (the
+ * picture behind), DISTRO_GREETER_LOGO, DISTRO_GREETER_ICONS (the folder of
+ * restart.svg and power-off.svg).
  */
 #include <gtk/gtk.h>
 #include <json-glib/json-glib.h>
@@ -340,13 +346,19 @@ static void on_login(void)
     g_object_unref(task);
 }
 
+/* The value of an environment variable, or what it is when nobody says. */
+static const char *setting(const char *var, const char *fallback)
+{
+    const char *v = g_getenv(var);
+    return v && *v ? v : fallback;
+}
+
 static void run_power(const char *var, const char *fallback)
 {
-    const char *cmd = g_getenv(var);
     GError *err = NULL;
     char *out = NULL, *errout = NULL;
     int status = 0;
-    if (!g_spawn_command_line_sync(cmd && *cmd ? cmd : fallback, &out, &errout, &status, &err)) {
+    if (!g_spawn_command_line_sync(setting(var, fallback), &out, &errout, &status, &err)) {
         show_message(err->message);
         g_error_free(err);
     } else if (!g_spawn_check_wait_status(status, NULL)) {
@@ -369,31 +381,68 @@ static GtkWidget *button(const char *label, const char *name, GCallback cb)
     return b;
 }
 
+/* A button with its picture, the same the desktop shows for that action;
+ * without the file, the word alone. */
+static GtkWidget *power_button(const char *label, const char *name, const char *picture, GCallback cb)
+{
+    GtkWidget *b = button(label, name, cb);
+    char *path = g_build_filename(setting("DISTRO_GREETER_ICONS", "/usr/share/distro/icons"), picture, NULL);
+    GdkPixbuf *pb = gdk_pixbuf_new_from_file_at_size(path, 18, 18, NULL);
+    if (pb) {
+        gtk_button_set_image(GTK_BUTTON(b), gtk_image_new_from_pixbuf(pb));
+        gtk_button_set_always_show_image(GTK_BUTTON(b), TRUE);
+        g_object_unref(pb);
+    }
+    g_free(path);
+    return b;
+}
+
 static void on_destroy(void)
 {
     if (gtk_main_level()) gtk_main_quit();
 }
 
-static void load_style(void)
+static void add_style(GtkCssProvider *p)
 {
-    const char *bg = g_getenv("DISTRO_GREETER_BACKGROUND");
-    if (!bg || !*bg) bg = "/usr/share/backgrounds/distro/wallpaper.jpg";
-    char *css = g_strdup_printf(
-        "window.greeter { background-color: #1d1d1d; %s%s%s }"
-        ".card { background-color: rgba(24,24,24,0.86); border-radius: 14px; padding: 28px 32px; }"
-        ".card .host { font-size: 20px; font-weight: bold; }"
-        ".card .user { font-size: 15px; }"
-        ".card .message { color: #ff8a80; }"
-        ".power { background-color: rgba(24,24,24,0.80); border-radius: 10px; padding: 6px; }",
-        g_file_test(bg, G_FILE_TEST_EXISTS) ? "background-image: url(\"file://" : "",
-        g_file_test(bg, G_FILE_TEST_EXISTS) ? bg : "",
-        g_file_test(bg, G_FILE_TEST_EXISTS) ? "\"); background-size: cover; background-position: center;" : "");
-    GtkCssProvider *p = gtk_css_provider_new();
-    gtk_css_provider_load_from_data(p, css, -1, NULL);
     gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), GTK_STYLE_PROVIDER(p),
                                               GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
     g_object_unref(p);
-    g_free(css);
+}
+
+/* The style sheet; if it is missing or wrong, what is needed to read the
+ * window in the colours of the theme: a login that cannot be read is worse
+ * than a plain one. The picture behind is apart, when there is one. */
+static void load_style(void)
+{
+    GError *err = NULL;
+    GtkCssProvider *p = gtk_css_provider_new();
+    if (!gtk_css_provider_load_from_path(p, setting("DISTRO_GREETER_STYLE", "/usr/share/distro/greeter.css"), &err)) {
+        g_printerr("distro-greeter: %s\n", err->message);
+        g_error_free(err);
+        g_object_unref(p);
+        p = gtk_css_provider_new();
+        gtk_css_provider_load_from_data(p,
+            ".card, .power { background-color: @theme_bg_color; }"
+            ".card { padding: 28px 32px; } .power { padding: 6px; }", -1, NULL);
+    }
+    add_style(p);
+
+    const char *bg = setting("DISTRO_GREETER_BACKGROUND", "/usr/share/backgrounds/distro/wallpaper.jpg");
+    if (g_file_test(bg, G_FILE_TEST_EXISTS)) {
+        char *css = g_strdup_printf("window.greeter { background-image: url(\"file://%s\");"
+                                    " background-size: cover; background-position: center; }", bg);
+        p = gtk_css_provider_new();
+        gtk_css_provider_load_from_data(p, css, -1, NULL);
+        add_style(p);
+        g_free(css);
+    }
+}
+
+/* What the window is the door of: the name of the system (os-release). */
+static char *system_name(void)
+{
+    char *name = g_get_os_info(G_OS_INFO_KEY_NAME);
+    return name ? name : g_strdup(g_get_host_name());
 }
 
 static void build_window(void)
@@ -415,6 +464,7 @@ static void build_window(void)
     gtk_container_add(GTK_CONTAINER(overlay), fill);
 
     GtkWidget *card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
+    gtk_widget_set_name(card, "card");
     gtk_style_context_add_class(gtk_widget_get_style_context(card), "card");
     gtk_widget_set_halign(card, GTK_ALIGN_CENTER);
     gtk_widget_set_valign(card, GTK_ALIGN_CENTER);
@@ -423,8 +473,7 @@ static void build_window(void)
 
     /* The logo from its file: the greeter's user has no icon theme set up,
      * and a name it cannot find would show a broken picture. */
-    const char *lp = g_getenv("DISTRO_GREETER_LOGO");
-    if (!lp || !*lp) lp = "/usr/share/icons/hicolor/128x128/apps/distro-logo.png";
+    const char *lp = setting("DISTRO_GREETER_LOGO", "/usr/share/icons/hicolor/128x128/apps/distro-logo.png");
     GdkPixbuf *pb = gdk_pixbuf_new_from_file_at_size(lp, 96, 96, NULL);
     if (pb) {
         GtkWidget *logo = gtk_image_new_from_pixbuf(pb);
@@ -432,12 +481,12 @@ static void build_window(void)
         gtk_box_pack_start(GTK_BOX(card), logo, FALSE, FALSE, 0);
         g_object_unref(pb);
     }
-    char host[256] = "";
-    gethostname(host, sizeof host - 1);
-    GtkWidget *hl = gtk_label_new(host);
-    gtk_widget_set_name(hl, "host");
-    gtk_style_context_add_class(gtk_widget_get_style_context(hl), "host");
-    gtk_box_pack_start(GTK_BOX(card), hl, FALSE, FALSE, 0);
+    char *name = system_name();
+    GtkWidget *sl = gtk_label_new(name);
+    g_free(name);
+    gtk_widget_set_name(sl, "system");
+    gtk_style_context_add_class(gtk_widget_get_style_context(sl), "system");
+    gtk_box_pack_start(GTK_BOX(card), sl, FALSE, FALSE, 0);
 
     GPtrArray *labels = g_ptr_array_new_with_free_func(g_free);
     app.names = g_ptr_array_new_with_free_func(g_free);
@@ -489,8 +538,8 @@ static void build_window(void)
     gtk_widget_set_valign(power, GTK_ALIGN_END);
     gtk_widget_set_margin_end(power, 18);
     gtk_widget_set_margin_bottom(power, 18);
-    gtk_box_pack_start(GTK_BOX(power), button(T("_Restart", "_Riavvia"), "reboot", G_CALLBACK(on_reboot)), FALSE, FALSE, 0);
-    gtk_box_pack_start(GTK_BOX(power), button(T("_Switch off", "_Spegni"), "poweroff", G_CALLBACK(on_poweroff)), FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(power), power_button(T("_Restart", "_Riavvia"), "reboot", "restart.svg", G_CALLBACK(on_reboot)), FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(power), power_button(T("_Switch off", "_Spegni"), "poweroff", "power-off.svg", G_CALLBACK(on_poweroff)), FALSE, FALSE, 0);
     gtk_overlay_add_overlay(GTK_OVERLAY(overlay), power);
 
     gtk_widget_show_all(app.window);
@@ -502,8 +551,9 @@ static void build_window(void)
 #ifndef DISTRO_GREETER_NO_MAIN
 int main(int argc, char **argv)
 {
-    g_setenv("GTK_THEME", "Adwaita:dark", FALSE);
     gtk_init(&argc, &argv);
+    /* The theme is the system's; were it missing, GTK's own dark one. */
+    g_object_set(gtk_settings_get_default(), "gtk-application-prefer-dark-theme", TRUE, NULL);
     build_window();
     gtk_window_fullscreen(GTK_WINDOW(app.window));
     gtk_main();

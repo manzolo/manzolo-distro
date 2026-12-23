@@ -7,14 +7,45 @@ linux-image-amd64
 libpam-systemd
 dbus
 
-# the desktop: window manager, terminal, wallpaper, one font
+# the desktop: window manager, terminal, wallpaper
 labwc
 foot
 swaybg
+# two fonts, those of branding/look.conf: Inter for everything that is read
+# (1.8 MB), DejaVu Sans Mono for what is typed
+fonts-inter-variable
 fonts-dejavu-core
 
-# a bar: launchers, the open windows (minimized ones come back from here), clock
+# a bar: launchers, the open windows (minimized ones come back from here),
+# network, volume, clock
 waybar
+# Wi-Fi: NetworkManager has the network (build-rootfs.sh), wpasupplicant
+# joins it, and nmtui is the window where a network is chosen (distro-wifi,
+# a click on the network of the bar). -l10n has its words
+network-manager
+network-manager-l10n
+wpasupplicant
+wireless-regdb
+# the list of the programs (Super+Space) and the list the power button
+# opens: one small program for both, 350 KB
+fuzzel
+# the pictures of the bar and of the programs are SVG: this is what reads
+# them (the programs below ask for it too)
+librsvg2-common
+# the defaults of the GTK programs: the keys our schema override gives values
+# to, and gsettings, for who wants others. 0.6 MB
+gsettings-desktop-schemas
+libglib2.0-bin
+# opens a link or a file with its program: what the terminal, and most
+# programs, call for that. 0.4 MB
+xdg-utils
+# the brightness keys of a laptop, 46 KB
+brightnessctl
+# sound: the volume on the bar is PipeWire's, and without these three a
+# program has nothing to play through. 12 packages, 12.7 MB
+pipewire
+pipewire-pulse
+wireplumber
 
 # web browser: a full one. A very light browser (NetSurf, 90 MB) was tried
 # first and was too limited for today's sites; Firefox costs about 310 MB.
@@ -37,13 +68,14 @@ gstreamer1.0-gtk3
 gstreamer1.0-plugins-good
 
 # lets the bar bring an open program to the front instead of starting another
+# (distro-open)
 wlrctl
 
 # lets the person at the screen power off and reboot without being root
 polkitd
 
 # the boot and shutdown screen: the logo and a spinner (our theme, in
-# rootfs/branding/plymouth/), Esc shows the messages under it
+# rootfs/branding/overlay/), Esc shows the messages under it
 plymouth
 
 # the login window: greetd runs distro-greeter (ours, GTK 3) inside cage

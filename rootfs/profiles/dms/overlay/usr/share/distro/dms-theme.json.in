@@ -1,0 +1,49 @@
+{
+  "name": "Distro",
+  "dark": {
+    "primary": "@ACCENT@",
+    "primaryText": "@ACCENT_FG@",
+    "secondary": "@FG_DIM@",
+    "background": "@BG@",
+    "backgroundText": "@FG@",
+    "surface": "@BG@",
+    "surfaceText": "@FG@",
+    "surfaceVariant": "@LINE@",
+    "surfaceVariantText": "@FG_DIM@",
+    "surfaceTint": "@ACCENT@",
+    "surfaceContainer": "@BG_ALT@",
+    "surfaceContainerHigh": "@FIELD@",
+    "outline": "@FG_DIM@",
+    "outlineVariant": "@LINE@",
+    "selectedContainer": "@SELECTED@",
+    "onSelectedContainer": "@FG@",
+    "accents": {
+      "red": "@ACCENT@", "orange": "@ACCENT@", "yellow": "@ACCENT@", "green": "@ACCENT@",
+      "teal": "@ACCENT@", "blue": "@ACCENT@", "purple": "@ACCENT@", "pink": "@ACCENT@"
+    },
+    "error": "@ALERT@"
+  },
+  "light": {
+    "primary": "@ACCENT@",
+    "primaryText": "@ACCENT_FG@",
+    "secondary": "@LIGHT_FG_DIM@",
+    "background": "@LIGHT_BG@",
+    "backgroundText": "@LIGHT_FG@",
+    "surface": "@LIGHT_BG@",
+    "surfaceText": "@LIGHT_FG@",
+    "surfaceVariant": "@LIGHT_LINE@",
+    "surfaceVariantText": "@LIGHT_FG_DIM@",
+    "surfaceTint": "@ACCENT@",
+    "surfaceContainer": "@LIGHT_BG_ALT@",
+    "surfaceContainerHigh": "@LIGHT_FIELD@",
+    "outline": "@LIGHT_FG_DIM@",
+    "outlineVariant": "@LIGHT_LINE@",
+    "selectedContainer": "@LIGHT_SELECTED@",
+    "onSelectedContainer": "@LIGHT_FG@",
+    "accents": {
+      "red": "@ACCENT@", "orange": "@ACCENT@", "yellow": "@ACCENT@", "green": "@ACCENT@",
+      "teal": "@ACCENT@", "blue": "@ACCENT@", "purple": "@ACCENT@", "pink": "@ACCENT@"
+    },
+    "error": "@LIGHT_ALERT@"
+  }
+}

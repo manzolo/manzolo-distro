@@ -1,0 +1,16 @@
+#!/bin/sh
+# The power button of the bar: a list of three things, looking like the
+# list of the programs because it is the same program. Esc, a click
+# anywhere else or the button again closes it and turns nothing off.
+pkill -xf 'fuzzel --dmenu --index .*' && exit 0
+pkill -x fuzzel && sleep 0.1
+choice=$(printf '%s\0icon\037%s\n' \
+    "@SAY_POWER_OFF@" /usr/share/distro/icons/power-off.svg \
+    "@SAY_RESTART@" /usr/share/distro/icons/restart.svg \
+    "@SAY_LOG_OUT@" /usr/share/distro/icons/log-out.svg \
+    | fuzzel --dmenu --index --lines 3 --width 22 --prompt "@SAY_POWER@  ")
+case "$choice" in
+    0) systemctl poweroff ;;
+    1) systemctl reboot ;;
+    2) labwc --exit ;;
+esac

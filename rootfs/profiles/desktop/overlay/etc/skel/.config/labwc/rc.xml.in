@@ -1,0 +1,57 @@
+<?xml version="1.0"?>
+<!-- The windows: their font and corners come from branding/look.conf. The
+     keys are those of the dms profile, where they mean the same thing. -->
+<labwc_config>
+  <theme>
+    <name>Distro</name>
+    <cornerRadius>@RADIUS@</cornerRadius>
+    <titlebar>
+      <layout>:iconify,max,close</layout>
+    </titlebar>
+    <font place="">
+      <name>@FONT@</name>
+      <size>@FONT_SIZE@</size>
+    </font>
+  </theme>
+  <!-- Alt+Tab: the name of the program and the title of the window -->
+  <windowSwitcher show="yes" preview="yes" outlines="yes">
+    <fields>
+      <field content="desktop_entry_name" width="35%" />
+      <field content="title" width="65%" />
+    </fields>
+  </windowSwitcher>
+  <keyboard>
+    <default />
+    <keybind key="W-t">
+      <action name="Execute" command="foot" />
+    </keybind>
+    <keybind key="W-b">
+      <action name="Execute" command="firefox-esr" />
+    </keybind>
+    <keybind key="W-space">
+      <action name="Execute" command="distro-programs" />
+    </keybind>
+    <keybind key="W-d">
+      <action name="Execute" command="distro-programs" />
+    </keybind>
+    <keybind key="W-q">
+      <action name="Close" />
+    </keybind>
+    <!-- labwc's own keys for these call programs that are not here -->
+    <keybind key="W-Return">
+      <action name="Execute" command="foot" />
+    </keybind>
+    <keybind key="A-F3">
+      <action name="Execute" command="distro-programs" />
+    </keybind>
+    <keybind key="XF86AudioRaiseVolume">
+      <action name="Execute" command="wpctl set-volume -l 1 @@DEFAULT_AUDIO_SINK@@ 5%+" />
+    </keybind>
+    <keybind key="XF86AudioLowerVolume">
+      <action name="Execute" command="wpctl set-volume @@DEFAULT_AUDIO_SINK@@ 5%-" />
+    </keybind>
+    <keybind key="XF86AudioMute">
+      <action name="Execute" command="wpctl set-mute @@DEFAULT_AUDIO_SINK@@ toggle" />
+    </keybind>
+  </keyboard>
+</labwc_config>

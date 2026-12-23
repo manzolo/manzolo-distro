@@ -5,6 +5,10 @@
 # The login window of the graphical profiles, built and tested here (against
 # a fake greetd, on a virtual screen): an image is not made with a broken one.
 FROM debian:trixie-slim AS greeter
+# As in the last stage: when Debian publishes a new GTK, what is made from it
+# (the login window here, the theme below) is made again and not taken from
+# the cache.
+ARG APT_STAMP=
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       gcc libc6-dev pkg-config libgtk-3-dev libjson-glib-dev xvfb xauth \
@@ -15,6 +19,24 @@ RUN cd /greeter \
  && gcc -O2 -Wall -Wextra -Werror -o distro-greeter distro-greeter.c $flags \
  && gcc -O1 -Wall -Wextra -Werror -o test-distro-greeter test-distro-greeter.c $flags \
  && xvfb-run -a ./run-tests.sh
+
+# The look of the graphical profiles (branding/look.conf). The two generators
+# are tested, against known inputs and against wrong ones; then the GTK theme
+# and the pictures are made, and the login window is opened wearing them and
+# the filled templates, with every warning of GTK an error: a mistake in
+# look.conf or in a style sheet stops here, not at the first login.
+FROM greeter AS look
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      python3 libglib2.0-bin librsvg2-bin librsvg2-common \
+ && rm -rf /var/lib/apt/lists/*
+COPY branding/ /branding/
+RUN /branding/test-look.sh \
+ && /branding/make-look.sh /made \
+ && cp -a /made /worn && cp -a /branding/overlay/. /worn/ \
+ && /branding/apply-look.sh /worn /branding/overlay \
+ && set -a && . /branding/look.conf && set +a \
+ && LOOK_ROOT=/worn xvfb-run -a /greeter/run-tests.sh look
 
 FROM debian:trixie-slim
 
@@ -33,5 +55,6 @@ COPY profiles/${PROFILE}/ /tmp/profile/
 COPY branding/ /tmp/branding/
 COPY build-rootfs.sh /tmp/build-rootfs.sh
 COPY --from=greeter /greeter/distro-greeter /tmp/greeter/distro-greeter
+COPY --from=look /made /tmp/made
 COPY greeter/distro-greeter-session /tmp/greeter/distro-greeter-session
-RUN /tmp/build-rootfs.sh && rm -rf /tmp/base /tmp/profile /tmp/branding /tmp/greeter /tmp/build-rootfs.sh
+RUN /tmp/build-rootfs.sh && rm -rf /tmp/base /tmp/profile /tmp/branding /tmp/greeter /tmp/made /tmp/build-rootfs.sh

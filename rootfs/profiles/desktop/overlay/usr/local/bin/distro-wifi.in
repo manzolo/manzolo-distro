@@ -1,0 +1,37 @@
+#!/bin/sh
+# distro-wifi: the networks around, in a terminal of its own: arrows and
+# Enter to join one, Esc to close.
+# nmtui paints a blue screen with red on it, and can only name the sixteen
+# colours of the terminal: here it names four, and this window gives them
+# the values of branding/look.conf. Its list does not change by itself until
+# a key is pressed: nmcli looks for the networks first, or the window could
+# open without them. With no Wi-Fi card that takes no time.
+NEWT_COLORS='
+root=white,black
+border=gray,black
+window=white,black
+shadow=black,black
+title=white,black
+label=white,black
+button=white,yellow
+actbutton=white,yellow
+compactbutton=white,black
+checkbox=white,black
+actcheckbox=white,yellow
+entry=white,gray
+disentry=white,black
+listbox=white,black
+actlistbox=gray,black
+sellistbox=white,gray
+actsellistbox=white,yellow
+textbox=white,black
+acttextbox=white,yellow
+helpline=white,black
+roottext=white,black
+'
+export NEWT_COLORS
+exec foot --app-id=distro-wifi --title=Wi-Fi \
+    -o colors.background=@BG_HEX@ -o colors.regular0=@BG_HEX@ \
+    -o colors.bright7=@FG_HEX@ -o colors.bright3=@ACCENT_HEX@ \
+    -o colors.bright0=@LINE_HEX@ \
+    sh -c 'printf "\n  @SAY_SEARCH@..."; nmcli device wifi list --rescan yes > /dev/null 2>&1; exec nmtui-connect'

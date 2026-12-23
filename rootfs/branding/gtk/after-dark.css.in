@@ -1,0 +1,39 @@
+/* What the distro adds after GTK's own dark theme. */
+
+/* What is ticked or switched on is the accent itself. Adwaita makes it
+ * lighter there, because its blue is dark; the tick reads 4.1:1 so. It has
+ * rules of its own for the pointer and for a window that is not in use:
+ * each of them has to be named, or the lighter one comes back there. */
+check:checked, check:checked:hover, check:checked:backdrop,
+radio:checked, radio:checked:hover, radio:checked:backdrop,
+check:indeterminate, check:indeterminate:hover, check:indeterminate:backdrop,
+radio:indeterminate, radio:indeterminate:hover, radio:indeterminate:backdrop {
+  background-image: image(@theme_selected_bg_color);
+  border-color: @theme_selected_bg_color;
+}
+switch:checked:not(:disabled) {
+  background-color: @theme_selected_bg_color;
+}
+
+/* A word that is not found: the dark red of Adwaita is 2.3:1 on this grey. */
+entry.error {
+  color: @ALERT@;
+}
+entry.error:focus {
+  box-shadow: inset 0 0 0 1px @ALERT@;
+}
+
+/* The title bars GTK draws where the compositor draws none (niri), in the
+ * colours labwc gives to its own: GTK's lighter title is that of the windows
+ * that are not in use. Not in ~/.config/gtk-3.0/gtk.css, which is read with
+ * the light half too: the tabs of a light Firefox went dark. */
+headerbar.default-decoration {
+  background: @BG@;
+  border-color: @LINE@;
+  box-shadow: none;
+  color: @FG@;
+}
+headerbar.default-decoration:backdrop {
+  background: @BG_ALT@;
+  color: @FG_DIM@;
+}

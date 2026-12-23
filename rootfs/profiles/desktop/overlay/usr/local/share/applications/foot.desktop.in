@@ -1,0 +1,11 @@
+# The terminal under its own name, as the bar calls it (Debian's file, in
+# /usr/share/applications, says "Foot"). This folder is looked into first.
+[Desktop Entry]
+Type=Application
+Name=@SAY_TERMINAL@
+Comment=Foot
+Exec=foot
+Icon=foot
+Terminal=false
+Categories=System;TerminalEmulator;
+Keywords=foot;shell;prompt;command;

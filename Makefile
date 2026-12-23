@@ -22,6 +22,9 @@ screenshot: ## Boot a graphical profile headless and save out/$(PROFILE)/screen.
 tour: ## Boot PROFILE, type in it and save the pictures of docs/screenshots/
 	@scripts/tour.sh
 
+sheet: ## The identity and the pictures of both graphical profiles on one page, out/sheet.html
+	@scripts/sheet.py
+
 vm: ## Create and start the libvirt VM for PROFILE (shows up in virt-manager)
 	@scripts/libvirt.sh create
 
@@ -38,9 +41,9 @@ iso: ## Make out/$(PROFILE)/iso/*.iso: PROFILE as a live ISO for BIOS and UEFI (
 	@scripts/iso.sh
 
 install-test: ## Install the ISO of PROFILE on an empty disk in QEMU, then boot that disk (BIOS, UEFI)
-	@scripts/install-test.sh out/$(PROFILE)/iso/*.iso
+	@scripts/install-test.sh out/$(PROFILE)/iso/*-$(PROFILE)-$(file < VERSION).iso
 
 clean: ## Remove out/
 	rm -rf out
 
-.PHONY: help build run boot-time screenshot tour vm vm-screenshot vm-rm vhd iso install-test clean
+.PHONY: help build run boot-time screenshot tour sheet vm vm-screenshot vm-rm vhd iso install-test clean

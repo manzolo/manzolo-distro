@@ -12,8 +12,8 @@ change() { # path: keep the original, once
 for f in /etc/skel/.local/state/dms/session.json /home/*/.local/state/dms/session.json; do
     [ -f "$f" ] || continue
     change "$f"
-    sed -i 's/"dock":\[/"dock":["distro-install-gtk",/' "$f"
-    grep -q '"distro-install-gtk"' "$f"
+    pins=$(jq '.dockPins.dock |= ["distro-install-gtk"] + .' "$f")
+    printf '%s\n' "$pins" > "$f"    # in the file that is there: it is the user's
 done
 # niri tiles windows to the full height, and the dock covers their bottom,
 # where the Install button is: the installer floats, centred, above the dock.
@@ -30,10 +30,24 @@ window-rule {
 }
 NIRI
 done
+# GTK finds the icons in a list written when the packages were installed, and
+# trusts it: without this the new one is a hole in the bar.
+icons=/usr/share/icons/hicolor
+if [ -f "$icons/icon-theme.cache" ]; then
+    gtk-update-icon-cache -q -f "$icons"
+    grep -q distro-install "$icons/icon-theme.cache"
+fi
+entry=/usr/share/applications/distro-install-gtk.desktop
+lang=$(sed -n 's/^LANG=\([a-z]*\).*/\1/p' /etc/locale.conf)
+name=$(sed -n "s/^Name\[$lang\]=//p" "$entry")
+[ -n "$name" ] || name=$(sed -n 's/^Name=//p' "$entry")
 for f in /etc/skel/.config/waybar/config.jsonc /home/*/.config/waybar/config.jsonc; do
     [ -f "$f" ] || continue
     change "$f"
-    sed -i -e 's|"modules-left": \[|"modules-left": ["custom/install", |' \
-           -e 's|^    "custom/terminal": {|    "custom/install": {\n        "format": "Install",\n        "on-click": "distro-install-launch",\n        "tooltip": false\n    },\n&|' "$f"
+    # Its picture is in the profile's style.css, like those of the others;
+    # its name is the one of the program, in the language of the system.
+    sed -i -e 's|"custom/editor"\]|"custom/editor", "custom/install"]|' \
+           -e 's|^    "custom/terminal": {|    "custom/install": {\n        "format": " ",\n        "on-click": "setsid -f distro-install-launch",\n        "tooltip-format": "'"$name"'"\n    },\n&|' "$f"
+    grep -q '"custom/editor", "custom/install"\]' "$f"
     grep -q '"custom/install": {' "$f"
 done

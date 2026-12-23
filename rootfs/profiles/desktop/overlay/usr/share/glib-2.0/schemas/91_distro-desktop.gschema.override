@@ -1,0 +1,4 @@
+# The programs that draw their own title bar (Firefox) put on it the buttons
+# the other windows have; GNOME's default is the cross alone.
+[org.gnome.desktop.wm.preferences]
+button-layout=':minimize,maximize,close'

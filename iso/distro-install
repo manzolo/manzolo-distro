@@ -247,6 +247,11 @@ fi
 rm -f "$target/usr/share/applications/distro-install-gtk.desktop" \
       "$target/usr/local/bin/distro-install-launch" "$target/usr/local/bin/distro-install-gtk" \
       "$target/usr/share/icons/hicolor/scalable/apps/distro-install.svg"
+# The list of the icons still has it; without a list GTK looks in the folders.
+if [[ -f $target/usr/share/icons/hicolor/icon-theme.cache ]]; then
+    chroot "$target" gtk-update-icon-cache -q -f /usr/share/icons/hicolor \
+        || rm -f "$target/usr/share/icons/hicolor/icon-theme.cache"
+fi
 
 # Both loaders, so that the disk starts on either kind of PC. The one this
 # PC is using now must work; the other one failing is only a warning (a

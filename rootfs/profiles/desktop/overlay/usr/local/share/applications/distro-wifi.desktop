@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Wi-Fi
+Comment=Join a wireless network
+Comment[it]=Collegarsi a una rete senza fili
+Exec=distro-wifi
+Icon=distro-wifi
+Terminal=false
+Categories=Network;
+Keywords=network;wireless;rete;

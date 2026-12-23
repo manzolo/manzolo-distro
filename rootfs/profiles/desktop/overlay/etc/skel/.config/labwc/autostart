@@ -1,5 +1,18 @@
 # Tell boot-report when the desktop came up (seconds since kernel start).
 cut -d' ' -f1 /proc/uptime > /tmp/desktop-ready
 swaybg -i /usr/share/backgrounds/distro/wallpaper.jpg -m fill >/dev/null 2>&1 &
-waybar >/dev/null 2>&1 &
-foot &
+# The bar, then the terminal once the bar says it is there. The bar takes a
+# strip of the screen: a window opened before that is centred on another
+# height, and the next terminal came up over it, hiding it but for a line.
+log="$XDG_RUNTIME_DIR/waybar.log"
+waybar > "$log" 2>&1 &
+(
+    for _ in $(seq 50); do
+        grep -q 'Bar configured' "$log" && break
+        sleep 0.1
+    done
+    exec foot
+) &
+# labwc leaves the pointer near the top left corner, on the first button of a
+# file manager opened with the keyboard, tooltip and all: towards the middle.
+wlrctl pointer move 500 300 &

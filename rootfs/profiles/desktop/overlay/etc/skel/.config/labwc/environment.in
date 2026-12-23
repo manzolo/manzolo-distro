@@ -1,0 +1,4 @@
+# The pointer, the same in every program (the theme and the fonts of the GTK
+# ones are in /usr/share/glib-2.0/schemas/90_distro-look.gschema.override).
+XCURSOR_THEME=@CURSOR@
+XCURSOR_SIZE=24

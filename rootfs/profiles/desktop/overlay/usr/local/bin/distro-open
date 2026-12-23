@@ -1,0 +1,8 @@
+#!/bin/sh
+# distro-open APP_ID COMMAND...: the window of a program to the front, or the
+# program started if it has none. What is started gets a session of its own
+# (setsid): the bar ends what it started when it is reloaded or its monitor
+# goes away, and a copy in progress would go with it.
+app=$1
+shift
+wlrctl toplevel focus "app_id:$app" || exec setsid -f "$@"

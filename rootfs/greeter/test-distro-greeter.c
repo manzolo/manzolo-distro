@@ -1,7 +1,9 @@
 /* The greeter against a fake greetd, on a virtual screen.
- *   test-distro-greeter MODE     MODE: two | one | none | info | second | nosock
+ *   test-distro-greeter MODE     MODE: two | one | none | info | second | nosock | look
  * The fake greetd answers "success" to the password "right", "auth_error"
  * to any other; it writes every message it gets in a list the test reads.
+ * "look" is for the style sheet, the theme and the pictures the build made
+ * (DISTRO_GREETER_STYLE, GTK_THEME, DISTRO_GREETER_ICONS from outside).
  */
 #define DISTRO_GREETER_NO_MAIN
 #include "distro-greeter.c"
@@ -146,6 +148,47 @@ static char *file_text(const char *path)
     return t ? t : g_strdup("");
 }
 
+/* The same colour, whatever its transparency. */
+static gboolean same_colour(const GdkRGBA *a, const GdkRGBA *b)
+{
+    return ABS(a->red - b->red) < 0.002 && ABS(a->green - b->green) < 0.002 && ABS(a->blue - b->blue) < 0.002;
+}
+
+/* Is the widget called `name` on this colour? */
+static gboolean behind_is(const char *name, const GdkRGBA *wanted)
+{
+    GtkWidget *w = named(app.window, name);
+    if (!w) return FALSE;
+    GdkRGBA *c = NULL;
+    GtkStyleContext *sc = gtk_widget_get_style_context(w);
+    gtk_style_context_get(sc, gtk_style_context_get_state(sc), "background-color", &c, NULL);
+    gboolean same = same_colour(c, wanted);
+    if (!same) {
+        char *is = gdk_rgba_to_string(c), *not = gdk_rgba_to_string(wanted);
+        g_print("      %s is on %s, not on %s\n", name, is, not);
+        g_free(is);
+        g_free(not);
+    }
+    gdk_rgba_free(c);
+    return same;
+}
+
+/* A colour the theme gives a name to. */
+static GdkRGBA of_the_theme(const char *name)
+{
+    GdkRGBA c = { 0, 0, 0, 0 };
+    gtk_style_context_lookup_color(gtk_widget_get_style_context(app.window), name, &c);
+    return c;
+}
+
+/* The colour written in an environment variable ("#rrggbb"). */
+static GdkRGBA of_the_look(const char *var)
+{
+    GdkRGBA c = { -1, -1, -1, 0 };
+    gdk_rgba_parse(&c, setting(var, ""));
+    return c;
+}
+
 int main(int argc, char **argv)
 {
     mode = argc > 1 ? argv[1] : "two";
@@ -192,9 +235,27 @@ int main(int argc, char **argv)
         g_object_unref(px);
     }
     g_setenv("DISTRO_GREETER_LOGO", logo, TRUE);
+
+    /* a style sheet with a colour of its own in "one", one with a mistake
+     * in "info", none in the others; and the picture of one button only */
+    if (g_strcmp0(mode, "look")) {
+        char *sheet = g_build_filename(dir, "greeter.css", NULL);
+        if (!g_strcmp0(mode, "one"))
+            g_file_set_contents(sheet, ".card { background-color: rgb(1,2,3); }", -1, NULL);
+        if (!g_strcmp0(mode, "info"))
+            g_file_set_contents(sheet, ".card { background-color: rgb(1,2,3); } .power { color: no-such-colour; }", -1, NULL);
+        g_setenv("DISTRO_GREETER_STYLE", sheet, TRUE);
+        char *icon = g_build_filename(dir, "restart.svg", NULL);
+        GdkPixbuf *px = gdk_pixbuf_new(GDK_COLORSPACE_RGB, TRUE, 8, 24, 24);
+        gdk_pixbuf_fill(px, 0xffffffff);
+        gdk_pixbuf_save(px, icon, "png", NULL, NULL);
+        g_object_unref(px);
+        g_setenv("DISTRO_GREETER_ICONS", dir, TRUE);
+    }
     gtk_init(&argc, &argv);
     build_window();
     spin(200);
+    const GdkRGBA ours = { 1 / 255., 2 / 255., 3 / 255., 1 };
 
     if (!g_strcmp0(mode, "two")) {
         CHECK(app.users && !app.user_label, "two people: a list");
@@ -207,6 +268,8 @@ int main(int argc, char **argv)
         CHECK(label && !strcmp(label, "bob"), "a name without a full name");
         g_free(label);
         CHECK(gtk_widget_is_focus(app.password), "the password has the focus");
+        GdkRGBA plain = of_the_theme("theme_bg_color");
+        CHECK(behind_is("card", &plain), "no style sheet: the card in the colours of the theme");
 
         /* a wrong password */
         try_password("nope");
@@ -233,6 +296,14 @@ int main(int argc, char **argv)
         GtkWidget *lg = named(app.window, "logo");
         CHECK(lg && gtk_image_get_pixbuf(GTK_IMAGE(lg))
               && gdk_pixbuf_get_width(gtk_image_get_pixbuf(GTK_IMAGE(lg))) == 96, "the logo, at 96 pixels");
+        CHECK(behind_is("card", &ours), "the style sheet is read");
+        GtkWidget *sys = named(app.window, "system");
+        char *os = g_get_os_info(G_OS_INFO_KEY_NAME);
+        CHECK(sys && !strcmp(gtk_label_get_text(GTK_LABEL(sys)), os), "the name of the system over the user");
+        g_free(os);
+        CHECK(gtk_button_get_image(GTK_BUTTON(named(app.window, "reboot"))) != NULL, "Restart with its picture");
+        CHECK(!gtk_button_get_image(GTK_BUTTON(named(app.window, "poweroff"))),
+              "Switch off without the file: the word alone, no broken picture");
         /* power off and restart */
         gtk_button_clicked(GTK_BUTTON(named(app.window, "poweroff")));
         char *t = file_text(off);
@@ -251,6 +322,8 @@ int main(int argc, char **argv)
         CHECK(strstr(message_text(), "Welcome back") && strstr(message_text(), "Wrong password"),
               "what PAM says is shown with the failure");
         CHECK(any("post_auth_message_response", NULL) && any("cancel_session", NULL), "answered, then cancelled");
+        GdkRGBA plain = of_the_theme("theme_bg_color");
+        CHECK(behind_is("card", &plain), "a style sheet with a mistake is left out whole");
     } else if (!g_strcmp0(mode, "second")) {
         try_password("right");
         CHECK(strstr(message_text(), "New password") && strstr(message_text(), "text console"),
@@ -261,6 +334,17 @@ int main(int argc, char **argv)
         try_password("right");
         CHECK(strstr(message_text(), "GREETD_SOCK") != NULL, "without greetd: said");
         CHECK(!app.done, "the greeter stays");
+    } else if (!g_strcmp0(mode, "look")) {
+        /* G_DEBUG=fatal-warnings, from outside: a mistake in the theme or in
+         * the sheet has already ended the program here. LOOK_BG and
+         * LOOK_ACCENT, from look.conf, are the colours to be found. */
+        GdkRGBA bg = of_the_look("LOOK_BG"), accent = of_the_look("LOOK_ACCENT");
+        GdkRGBA selected = of_the_theme("theme_selected_bg_color");
+        CHECK(behind_is("card", &bg), "the card is on the colour of the bar");
+        CHECK(same_colour(&selected, &accent), "the theme has our accent");
+        CHECK(gtk_button_get_image(GTK_BUTTON(named(app.window, "reboot"))) != NULL
+              && gtk_button_get_image(GTK_BUTTON(named(app.window, "poweroff"))) != NULL,
+              "both power buttons with their picture");
     }
 
     g_print("%s: %d failed\n", mode, failures);

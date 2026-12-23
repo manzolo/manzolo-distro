@@ -1,0 +1,35 @@
+# The terminal. Its font and its colours come from branding/look.conf, as
+# those of Ptyxis in the dms profile.
+[main]
+font=@FONT_MONO@:size=@FONT_MONO_SIZE@
+pad=10x8
+# the name every program and every server knows: with "foot" Debian's .bashrc
+# colours no prompt and gives the window no title
+term=xterm-256color
+# ls writes the folders in bold blue: the dark one is 1.9:1 on aubergine, the
+# bright one 4.2:1
+bold-text-in-bright=palette-based
+# what the window is called until a program in it says otherwise
+title=@SAY_TERMINAL@
+
+[colors]
+background=@TERM_BG_HEX@
+foreground=@TERM_FG_HEX@
+selection-background=@ACCENT_HEX@
+selection-foreground=@ACCENT_FG_HEX@
+regular0=@TERM_0_HEX@
+regular1=@TERM_1_HEX@
+regular2=@TERM_2_HEX@
+regular3=@TERM_3_HEX@
+regular4=@TERM_4_HEX@
+regular5=@TERM_5_HEX@
+regular6=@TERM_6_HEX@
+regular7=@TERM_7_HEX@
+bright0=@TERM_8_HEX@
+bright1=@TERM_9_HEX@
+bright2=@TERM_10_HEX@
+bright3=@TERM_11_HEX@
+bright4=@TERM_12_HEX@
+bright5=@TERM_13_HEX@
+bright6=@TERM_14_HEX@
+bright7=@TERM_15_HEX@

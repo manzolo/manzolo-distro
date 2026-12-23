@@ -1,0 +1,33 @@
+# The list of the programs (Super+Space, or the first button of the bar),
+# and the list the power button opens. Filled in from branding/look.conf.
+[main]
+font=@FONT@:size=@FONT_SIZE@
+icon-theme=@ICONS@
+terminal=foot -e
+prompt="@SAY_SEARCH@  "
+width=36
+# without a number from distro-programs
+lines=8
+horizontal-pad=18
+vertical-pad=14
+inner-pad=10
+line-height=26
+layer=overlay
+# a click on anything else closes the list, as it does with a menu
+keyboard-focus=on-demand
+
+[colors]
+background=@BG_HEX@ff
+text=@FG_HEX@ff
+prompt=@FG_DIM_HEX@ff
+placeholder=@FG_DIM_HEX@ff
+input=@FG_HEX@ff
+match=@ACCENT_HEX@ff
+selection=@ACCENT_HEX@ff
+selection-text=@ACCENT_FG_HEX@ff
+selection-match=@ACCENT_FG_HEX@ff
+border=@LINE_HEX@ff
+
+[border]
+width=1
+radius=@RADIUS@

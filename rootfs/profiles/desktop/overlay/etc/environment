@@ -1,0 +1,7 @@
+# Read at every login (pam_env), and for the programs D-Bus starts (systemd).
+# The programs of GNOME (libadwaita) somebody installs later ask the desktop
+# portal whether to be dark, and with no answer they come up white. The
+# portal is 5 packages, and 21 MB of memory from the start of the session on
+# (the bar wakes it): this tells them, and costs nothing. Their accent is in
+# ~/.config/gtk-4.0/gtk.css.
+ADW_DEBUG_COLOR_SCHEME=prefer-dark

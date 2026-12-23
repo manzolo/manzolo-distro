@@ -1,0 +1,8 @@
+# The distro is dark, and its two programs start dark with it. The switch
+# is theirs: Preferences, "Dark theme". What is selected on the page is the
+# accent, as everywhere else: Preferences, "Colors".
+[view]
+dark-theme=true
+[colors]
+selection=@ACCENT@
+selection-text=@ACCENT_FG@

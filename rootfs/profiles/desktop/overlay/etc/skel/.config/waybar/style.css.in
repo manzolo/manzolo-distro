@@ -1,0 +1,109 @@
+/* The bar. Filled in from branding/look.conf: no colour is chosen here. */
+* {
+    font-family: "@FONT@", sans-serif;
+    font-size: @FONT_SIZE@pt;
+    border: none;
+    border-radius: 0;
+    min-height: 0;
+}
+window#waybar {
+    background: @BG@;
+    color: @FG@;
+    border-top: 1px solid @LINE@;
+}
+tooltip {
+    background: @BG_ALT@;
+    border: 1px solid @LINE@;
+    border-radius: @RADIUS@px;
+}
+tooltip label {
+    color: @FG@;
+}
+
+/* A picture each: the launchers are the icons of their programs, the
+ * indicators are drawn in the colour of the text. #custom-install is on the
+ * live ISO only, which adds it to the bar (iso/live-desktop.sh). */
+#custom-programs, #custom-terminal, #custom-files, #custom-browser, #custom-editor, #custom-install,
+#network, #pulseaudio, #custom-power {
+    min-width: 40px;
+    margin: 4px 1px;
+    border-radius: @RADIUS@px;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 24px;
+}
+/* The first one is the logo of the distro, round as in the dms profile. */
+#custom-programs {
+    background-image: url("/usr/share/icons/hicolor/128x128/apps/distro-logo.png");
+    background-size: cover;
+    min-width: 28px;
+    margin: 6px 6px 6px 8px;
+    border-radius: 14px;
+}
+#custom-terminal { background-image: -gtk-icontheme("foot"); }
+#custom-files    { background-image: -gtk-icontheme("it.manzolo.Commander"); }
+/* Firefox fills its picture to the edge, the others keep a margin. */
+#custom-browser  { background-image: -gtk-icontheme("firefox-esr"); background-size: 21px; }
+#custom-editor   { background-image: -gtk-icontheme("it.manzolo.Notepad"); }
+#custom-install  { background-image: -gtk-icontheme("distro-install"); }
+
+#network, #pulseaudio, #custom-power {
+    min-width: 34px;
+    background-size: 16px;
+}
+#network              { background-image: -gtk-icontheme("network-wired-symbolic"); }
+#network.wifi         { background-image: -gtk-icontheme("network-wireless-signal-good-symbolic"); }
+#network.disconnected { background-image: -gtk-icontheme("network-wired-disconnected-symbolic"); }
+#pulseaudio           { background-image: -gtk-icontheme("audio-volume-high-symbolic"); }
+#pulseaudio.medium    { background-image: -gtk-icontheme("audio-volume-medium-symbolic"); }
+#pulseaudio.low       { background-image: -gtk-icontheme("audio-volume-low-symbolic"); }
+#pulseaudio.zero,
+#pulseaudio.muted     { background-image: -gtk-icontheme("audio-volume-muted-symbolic"); }
+#custom-power         { background-image: -gtk-icontheme("system-shutdown-symbolic"); margin-right: 6px; }
+
+#custom-programs:hover {
+    box-shadow: 0 0 0 2px @ACCENT@;
+}
+#custom-terminal:hover, #custom-files:hover, #custom-browser:hover,
+#custom-editor:hover, #custom-install:hover, #pulseaudio:hover, #custom-power:hover {
+    background-color: @LINE@;
+}
+
+/* The open windows. The one in use says its name and is underlined with the
+ * accent; the others are their icon (the name comes up under the pointer).
+ * With every name written, five windows pushed the clock and the power
+ * button off the screen: the bar cannot shorten them by itself. */
+#taskbar button {
+    padding: 0 8px;
+    margin: 4px 1px;
+    border-radius: @RADIUS@px;
+    color: @FG_DIM@;
+}
+#taskbar button label {
+    font-size: 0;
+}
+#taskbar button.active label {
+    font-size: @FONT_SIZE@pt;
+}
+/* From nine windows on (the ninth from the end exists, and so do those
+ * after it) there is no room for the name either, on a small screen. */
+#taskbar button:nth-last-child(n+9) label,
+#taskbar button:nth-last-child(n+9) ~ button label {
+    font-size: 0;
+}
+#taskbar button:hover {
+    background: @LINE@;
+    color: @FG@;
+}
+#taskbar button.active {
+    background: @BG_ALT@;
+    color: @FG@;
+    box-shadow: inset 0 -2px @ACCENT@;
+}
+#taskbar button.minimized image {
+    opacity: 0.45;
+}
+
+#clock {
+    padding: 0 12px;
+}

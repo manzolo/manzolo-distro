@@ -29,6 +29,8 @@ console-setup
 procps
 psmisc
 iputils-ping
+# lets everybody use ping, not root alone (net.ipv4.ping_group_range), 19 KB
+linux-sysctl-defaults
 curl
 wget
 openssh-client

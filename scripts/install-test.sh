@@ -2,9 +2,9 @@
 # Install a live ISO on an empty disk in QEMU, then boot that disk alone,
 # with BIOS and with UEFI, and check the installed system.
 #   scripts/install-test.sh out/shell/iso/manzolo-shell-<version>.iso
-# The serial console is where it reads the answers. On a graphical profile
-# (desktop; dms needs 3D, which this QEMU has not) it also logs in through
-# the login window, typing as a person would.
+# The serial console is where it reads the answers. On a graphical profile it
+# also logs in through the login window, typing as a person would (for dms
+# this PC has to give the virtual machine 3D).
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 iso=$1
@@ -69,6 +69,7 @@ sudo -n true 2>/dev/null && echo SUDO=free || echo SUDO=asks
 echo test-secret | sudo -S -p "" true && echo PASSWORD=ok
 [ ! -e /usr/share/applications/distro-install-gtk.desktop ] && [ ! -e /usr/share/distro-install ] && echo ICON=gone
 systemctl --failed --no-legend --plain | sed "s/^/FAILED-UNIT /"
+command -v niri >/dev/null && echo NEEDS-3D
 [ -d /etc/greetd ] && echo GRAPHICAL-PROFILE'
 for fw in bios uefi; do
     firmware=()
@@ -95,6 +96,10 @@ done
 #    on a second serial line when the window is up; the keys come through
 #    QEMU's monitor, as from a keyboard.
 if [[ $fail = 0 ]] && grep -a -q '^GRAPHICAL-PROFILE' <(tr -d '\r' < "$work/bios.log"); then
+    desktop=labwc display=none vga=virtio-vga
+    if grep -a -q '^NEEDS-3D' <(tr -d '\r' < "$work/bios.log"); then
+        desktop=niri display=egl-headless vga=virtio-vga-gl
+    fi
     seat0='loginctl list-sessions --no-legend | while read s rest; do [ "$(loginctl show-session $s -p Seat --value)" = seat0 ] && loginctl show-session $s -p Name -p Type --value | tr "\n" " "; done'
     greeter="grep -q initial_session /etc/greetd/config.toml && echo AUTO=kept || echo AUTO=gone
 for i in \$(seq 90); do pgrep -x distro-greeter >/dev/null && break; sleep 1; done
@@ -102,18 +107,21 @@ pgrep -x distro-greeter >/dev/null && echo GREETER=up
 sleep 3; echo test-secret | sudo -S -p '' sh -c 'echo up > /dev/ttyS1'
 for i in \$(seq 90); do $seat0 | grep -q 'manzolo wayland' && break; sleep 1; done
 echo \"SESSION=\$($seat0 | grep -o 'manzolo wayland' | tr ' ' '-')\"
-sleep 3; pgrep -x labwc >/dev/null && echo DESKTOP=labwc
+for i in \$(seq 30); do pgrep -x 'labwc|niri' >/dev/null && break; sleep 1; done
+sleep 3; echo \"DESKTOP=\$(pgrep -x -l 'labwc|niri' | sed 's/.* //')\"
 echo test-secret | sudo -S -p '' journalctl -b --no-pager | grep -q 'pam_unix(greetd:auth): authentication failure' && echo WRONG=refused"
     log=$work/greeter.log mon=$work/monitor.sock sig=$work/ttyS1
-    # The same machine, with its monitor on a socket: the keys go there.
+    # The same machine, with a screen and its monitor on a socket: the keys
+    # go there.
     qemu_mon=() prev=
     for arg in "${qemu[@]}"; do
         [[ $prev == -monitor ]] && arg="unix:$mon,server,nowait"
+        [[ $prev == -display ]] && arg=$display
         qemu_mon+=("$arg") prev=$arg
     done
     : > "$sig"
     SERIAL_LOGIN=manzolo:test-secret timeout 300 python3 "$here/scripts/serial-run.py" "$log" "$(one_line "$greeter")" -- \
-        "${qemu_mon[@]}" -vga none -device virtio-vga \
+        "${qemu_mon[@]}" -vga none -device "$vga" \
         -device virtio-keyboard-pci -serial "file:$sig" \
         -drive "file=$disk,format=raw,if=virtio" &
     runner=$!
@@ -129,7 +137,7 @@ echo test-secret | sudo -S -p '' journalctl -b --no-pager | grep -q 'pam_unix(gr
     fi
     wait "$runner" || true
     got=$(answers "$log" '(AUTO|GREETER|SESSION|DESKTOP|WRONG)=[a-z0-9-]+')
-    if [[ $got == "AUTO=gone DESKTOP=labwc GREETER=up SESSION=manzolo-wayland WRONG=refused " ]]; then
+    if [[ $got == "AUTO=gone DESKTOP=$desktop GREETER=up SESSION=manzolo-wayland WRONG=refused " ]]; then
         echo "login window: OK ($got)"
     else
         echo "login window: FAIL (got: ${got:-nothing})"; tail -30 "$log" | tr -d '\r'; fail=1

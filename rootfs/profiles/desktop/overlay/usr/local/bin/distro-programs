@@ -1,0 +1,15 @@
+#!/bin/sh
+# The list of the programs: the first button of the bar, the menu of the
+# desktop, Super+Space. Asked for while it is open, it closes; the power list
+# gives way to it.
+pkill -xf 'fuzzel --lines [0-9]+' && exit 0
+pkill -x fuzzel && sleep 0.1
+
+# As many lines as there are programs, ten at most: fuzzel draws the empty
+# ones too. A name found twice counts once, as for fuzzel.
+lines=$(echo "${XDG_DATA_HOME:-$HOME/.local/share}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" | tr ':' '\n' \
+    | while read -r dir; do find "$dir/applications" -name '*.desktop' 2>/dev/null; done \
+    | awk -F/ '!seen[$NF]++' | xargs -r -d '\n' grep -L -E '^(NoDisplay|Hidden)=true' | wc -l)
+[ "$lines" -ge 1 ] || lines=1
+[ "$lines" -le 10 ] || lines=10
+exec setsid -f fuzzel --lines "$lines"

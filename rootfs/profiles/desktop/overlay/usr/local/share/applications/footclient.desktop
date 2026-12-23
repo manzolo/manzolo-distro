@@ -1,0 +1,8 @@
+# Not a program to choose from a list: the server mode of the terminal,
+# which this profile does not use.
+[Desktop Entry]
+Type=Application
+Name=Foot Client
+Exec=footclient
+Icon=foot
+NoDisplay=true

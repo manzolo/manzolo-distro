@@ -1,14 +1,29 @@
 #!/bin/sh
 # Runs inside the Docker build: turns debian:trixie-slim into the root
-# filesystem of the distro. Inputs: /tmp/base, /tmp/profile, /tmp/branding
-# and the DISTRO_* variables.
+# filesystem of the distro. Inputs: /tmp/base, /tmp/profile, /tmp/branding,
+# /tmp/made (the GTK theme and the pictures, made by the "look" stage of the
+# Dockerfile) and the DISTRO_* variables.
 set -eu
 export DEBIAN_FRONTEND=noninteractive
 
 lists() { cat "$@" | grep -Ev '^[[:space:]]*(#|$)'; }
 
-# 1. Extra package repositories: *.sources and their keys (*.asc).
+# 0. The language. Docker's Debian throws away the translations of every
+#    package (/etc/dpkg/dpkg.cfg.d/docker): those of the language of the
+#    distro are kept, about 3 MB, and the few packages that are here already
+#    are put in again to get theirs.
+lang=$(echo "$DISTRO_LANG" | cut -d_ -f1 | cut -d. -f1)
 apt-get update
+if [ "$DISTRO_LANG" != C.UTF-8 ]; then
+    printf 'path-include=/usr/share/locale/%s/*\n' "$lang" "${DISTRO_LANG%%.*}" \
+        > /etc/dpkg/dpkg.cfg.d/zz-distro-language
+    again=$(dpkg-query -S "/usr/share/locale/$lang/LC_MESSAGES/*" 2>/dev/null \
+        | cut -d: -f1 | tr -d ' ' | tr ',' '\n' | sort -u || true)
+    # shellcheck disable=SC2086
+    [ -z "$again" ] || apt-get install -y --reinstall --no-install-recommends $again
+fi
+
+# 1. Extra package repositories: *.sources and their keys (*.asc).
 apt-get install -y --no-install-recommends ca-certificates
 mkdir -p /etc/apt/keyrings
 for dir in /tmp/base/apt /tmp/profile/apt; do
@@ -25,21 +40,49 @@ extra=""
 apt-get install -y --no-install-recommends \
     $(lists /tmp/base/packages.list /tmp/profile/packages.list) $extra
 # A translated Firefox, when Firefox is asked for and the language has one.
-lang=$(echo "$DISTRO_LANG" | cut -d_ -f1 | cut -d. -f1)
 if dpkg -s firefox-esr >/dev/null 2>&1 && apt-cache show "firefox-esr-l10n-$lang" >/dev/null 2>&1; then
     apt-get install -y --no-install-recommends "firefox-esr-l10n-$lang"
 fi
 apt-get clean
 rm -rf /var/lib/apt/lists/*
 
-# 3. Our files: first the base ones, then the profile's (which may override).
+# 3. Our files: first the base ones, then what every graphical profile
+#    shares (branding/overlay), then the profile's (which may override).
 cp -a /tmp/base/overlay/. /
+if [ -e /tmp/profile/GRAPHICAL ]; then cp -a /tmp/branding/overlay/. /; fi
 if [ -d /tmp/profile/overlay ]; then cp -a /tmp/profile/overlay/. /; fi
 chmod 755 /usr/local/sbin/boot-report
 if [ -e /tmp/profile/GRAPHICAL ]; then
     install -D -m 644 /tmp/branding/wallpaper.jpg /usr/share/backgrounds/distro/wallpaper.jpg
     # The logo of the distro (LOGO= in os-release): the shell's launcher shows it
+    # (GTK finds the icons in a list, made when the packages were installed).
     install -D -m 644 /tmp/branding/icon.png /usr/share/icons/hicolor/128x128/apps/distro-logo.png
+    # The look (branding/look.conf): the GTK theme and the pictures, then
+    # every template (NAME.in) of the two overlays filled in with its
+    # colours, its fonts, the words of the language and the layout of the
+    # keyboard (@KEYBOARD@); the defaults of the GTK programs are in a
+    # schema, compiled here.
+    cp -a /tmp/made/. /
+    LOOK_KEYBOARD="$DISTRO_KEYBOARD" \
+        /tmp/branding/apply-look.sh / /tmp/branding/overlay /tmp/profile/overlay
+    # after the templates: some of them are icons
+    gtk-update-icon-cache -q -f /usr/share/icons/hicolor
+    [ -e /usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml ] \
+        || { echo "no gsettings-desktop-schemas: the look of the GTK programs has nowhere to go" >&2; exit 1; }
+    /usr/lib/*-linux-gnu/glib-2.0/glib-compile-schemas --strict /usr/share/glib-2.0/schemas
+    # What look.conf names has to be installed: a font that is not there is
+    # replaced by another one, and nobody says so.
+    (
+        . /tmp/branding/look.conf
+        for font in "$LOOK_FONT" "$LOOK_FONT_MONO"; do
+            [ -n "$(fc-list ":family=$font" family)" ] \
+                || { echo "look.conf: no font «$font» in this profile (its packages.list)" >&2; exit 1; }
+        done
+        [ -e "/usr/share/icons/$LOOK_ICONS/index.theme" ] \
+            || { echo "look.conf: no icons «$LOOK_ICONS» in this profile" >&2; exit 1; }
+        [ -d "/usr/share/icons/$LOOK_CURSOR/cursors" ] \
+            || { echo "look.conf: no pointer «$LOOK_CURSOR» in this profile" >&2; exit 1; }
+    )
 fi
 
 # 4. Language, time zone, keyboard.
@@ -132,11 +175,8 @@ fi
 #    logo and a spinner, Esc for the messages. The kernel line asks for it
 #    with "splash"; the initramfs is made again so that it starts there.
 if [ -x /usr/sbin/plymouthd ]; then
-    theme=/usr/share/plymouth/themes/manzolo
-    install -d "$theme"
-    install -m 644 /tmp/branding/plymouth/manzolo.plymouth /tmp/branding/plymouth/manzolo.script \
-        /tmp/branding/plymouth/spinner.png "$theme/"
-    install -m 644 /tmp/branding/icon.png "$theme/logo.png"
+    # The theme is there already, from step 3; only the logo is missing.
+    install -m 644 /tmp/branding/icon.png /usr/share/plymouth/themes/manzolo/logo.png
     plymouth-set-default-theme manzolo
     update-initramfs -u
 fi

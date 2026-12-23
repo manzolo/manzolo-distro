@@ -2,7 +2,10 @@
 # kernel (the cloud one of the shell profile has no drivers for real
 # hardware), the graphics firmware, and live-boot, the initramfs part that
 # finds the medium and mounts the compressed system with a layer in RAM on
-# top; the firmware of the commonest Wi-Fi and network cards. Nothing is
+# top; the firmware of the network cards, that of the Wi-Fi ones where the
+# profile can join a network (wpasupplicant), and, for a
+# profile that has sound, that of Intel's sound chips of the last years
+# (35 MB: without it such a laptop is silent). Nothing is
 # written to the disks of the PC, unless asked: the tools of
 # distro-install, which copies the live system to a disk.
 ARG BASE
@@ -15,18 +18,21 @@ RUN apt-get update \
       gcc libc6-dev pkg-config libgtk-3-dev xvfb xauth \
  && rm -rf /var/lib/apt/lists/*
 COPY gui /gui
+COPY distro-install /distro-install
 RUN cd /gui \
  && gcc -O2 -Wall -Wextra -Werror -o distro-install-gtk distro-install-gtk.c $(pkg-config --cflags --libs gtk+-3.0) \
  && gcc -O1 -Wall -Wextra -Werror -o test-distro-install-gtk test-distro-install-gtk.c $(pkg-config --cflags --libs gtk+-3.0) \
- && xvfb-run -a ./run-tests.sh
+ && xvfb-run -a ./run-tests.sh /distro-install
 
 FROM ${BASE}
 RUN sed -i 's/^Components: main$/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources \
  && apt-get update \
- && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+ && sound="" && if dpkg -s pipewire >/dev/null 2>&1; then sound="firmware-sof-signed alsa-ucm-conf"; fi \
+ && wifi="" && if dpkg -s wpasupplicant >/dev/null 2>&1; then wifi="firmware-iwlwifi firmware-atheros firmware-mediatek firmware-brcm80211"; fi \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $sound $wifi \
       linux-image-amd64 live-boot \
       firmware-amd-graphics firmware-intel-graphics firmware-nvidia-graphics firmware-misc-nonfree \
-      firmware-iwlwifi firmware-realtek \
+      firmware-realtek \
       fdisk dosfstools rsync grub2-common grub-pc-bin grub-efi-amd64-bin \
  && cloud=$(dpkg-query -W -f '${Package}\n' 'linux-image-*cloud*' 2>/dev/null || true) \
  && if [ -n "$cloud" ]; then DEBIAN_FRONTEND=noninteractive apt-get purge -y $cloud; fi \

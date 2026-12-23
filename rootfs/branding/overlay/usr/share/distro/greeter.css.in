@@ -1,0 +1,23 @@
+/* The login window (distro-greeter). Filled in from branding/look.conf: no
+ * colour is chosen here. Buttons, entry and font are those of the GTK theme. */
+window.greeter {
+    background-color: @BG@;
+}
+.card, .power {
+    background-color: alpha(@BG@, 0.88);
+    border: 1px solid @LINE@;
+    border-radius: @RADIUS@px;
+}
+.card {
+    padding: 28px 32px;
+}
+.card .system {
+    font-size: 150%;
+    font-weight: bold;
+}
+.card .message {
+    color: @ALERT@;
+}
+.power {
+    padding: 6px;
+}

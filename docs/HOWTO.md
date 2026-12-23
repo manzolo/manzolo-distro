@@ -54,6 +54,12 @@ profile):
   and trust for HTTPS package repositories.
 - `sudo`, `less`, `nano`: a console you can actually work in.
 
+Before the list, the language. Debian's Docker image throws away the
+translations of every package it installs (`/etc/dpkg/dpkg.cfg.d/docker`):
+the system was set to Italian and answered in English. The build keeps those
+of the language in `distro.conf`, 3 MB, and installs again the few packages
+the image already had, so that they get theirs.
+
 ### 2. Docker is the builder, not the runtime
 
 Building a root filesystem the classic way (`debootstrap`) needs root.
@@ -117,10 +123,82 @@ Two services are masked because they only cost time or block the boot here:
 `systemd-networkd-wait-online` (waits for the network before going on).
 
 A profile that installs `network-manager` (dms does: Wi-Fi and VPN from the
-panel, OpenVPN through `network-manager-openvpn`) leaves the network to
+panel, OpenVPN through `network-manager-openvpn`; and desktop: a click on the
+network of the bar, or "Wi-Fi" in the list, opens `nmtui`) leaves the network to
 NetworkManager instead: `build-rootfs.sh` removes `20-wired.network`,
 disables systemd-networkd and masks `NetworkManager-wait-online` for the
 same reason. Two managers on one interface fight over it.
+
+## The look, in one file
+
+`rootfs/branding/look.conf` is the identity of the graphical profiles: a
+background and its shades, **one** accent, a font to read and one to type
+with, the roundness of the corners, the icons. Everything that paints
+something is made from it by the build, so the boot screen, the login
+window, the bar, the windows, the terminal and the programs agree because
+they cannot do otherwise. To try another colour, change `LOOK_ACCENT`, build
+and look:
+
+    make build PROFILE=desktop && make tour PROFILE=desktop
+    make sheet      # out/sheet.html: the identity and the pictures, on a page
+
+How it gets around:
+
+- a file called `NAME.in` in an overlay is a template. `apply-look.sh`
+  writes `NAME` from it, with `@ACCENT@`, `@FONT@` and the others filled in
+  (`@ACCENT_HEX@` is without the `#`, `@ACCENT_UNIT@` is three numbers from
+  0 to 1: every program has its own way to be told a colour). An at sign
+  that has to stay is written twice. A word nobody defined stops the build,
+  and so does a colour that is not `#` and six digits;
+- `@SELECTED@` is made, not chosen: a fifth of the accent over the
+  background, for a selected row whose words keep their own colours. On the
+  accent itself, in the notifications of `dms`, the grey text could not be
+  read and the orange buttons were not there. `@FIELD@`, where one types, is
+  the last grey on which the accent is still 3:1, the least for an icon;
+- a profile's own file wins over the shared one of the same name, template
+  or not;
+- the two terminals, foot in `desktop` and Ptyxis in `dms`, have the same
+  eighteen colours, those of the Ubuntu palette;
+- the words a person reads are in `rootfs/branding/words/`, one file per
+  language, `@SAY_POWER_OFF@` in the templates. A language without a file
+  gets English; a new one is thirteen lines;
+- `rootfs/branding/overlay/` holds what every graphical profile shares: the
+  settings of the GTK programs, the login window, the boot screen;
+- the GTK theme, "Distro", is GTK's own with one colour changed.
+  Adwaita paints what is selected or focused with a single blue and its
+  shades, some forty colours of one hue: `gtk-theme.py` takes the CSS from
+  inside the GTK library and gives that family the hue of the accent.
+  Nothing to keep up to date by hand, no other theme to install, and both
+  halves (light and dark) stay as complete as GTK's. Three rules of ours go
+  after the dark half (`rootfs/branding/gtk/`): what is ticked is the accent
+  itself, a word that is not found is a red that can be read, and the title
+  bars GTK draws have the colours of those labwc draws;
+- the programs of GNOME (libadwaita) take the accent from
+  `~/.config/gtk-4.0/gtk.css`: they ask the desktop portal for it, and
+  `xdg-desktop-portal-gtk` does not know it. With `accent-color` set to
+  orange the switches of Ptyxis stayed blue. Whether to be dark they ask the
+  portal too: `dms` has one, `desktop` says it in a variable
+  (`/etc/environment`), because the portal would take 21 MB of memory from
+  the start for programs that are not there;
+- the `look` stage of the Dockerfile tests all this before an image is made:
+  the generators against known inputs and against wrong ones, then the login
+  window is opened wearing the result, with every warning of GTK an error;
+- the last step checks that what `look.conf` names is installed: a font or a
+  pointer that is not there is replaced by another one, and nobody says so.
+  Tried: a wrong font, a wrong pointer, wrong icons and a mistyped setting
+  each stop the build, an identical copy does not.
+
+Where it stops: a program that paints itself (the pages of Firefox), and the
+plain GTK 4 programs somebody installs later: they come up dark, with the
+right font and icons, and keep GTK's blue, because their theme is inside the
+library.
+
+An accent has to be read two ways: as a colour under white text and as a
+line on the dark background. The orange of the icons (`#e0782f`) was fine as
+a line and weak under text (3.0:1); `#cf5a0c`, from the same wallpaper, is
+4.1:1 both ways. `make sheet` writes these numbers under each colour. GTK
+writes white on what is selected, so an accent too pale for it (less than
+3:1) stops the build.
 
 ## The first choices: distro.conf
 
@@ -149,7 +227,9 @@ finished system can `apt install` from it.
 `rootfs/base/apt/manzolo.sources` is the author's repository of shell tools.
 Tried on 2026-12-19 in the running image: `sudo apt install ssh-manager`
 installed version 2.8.3. It is an Ubuntu repository used from Debian: fine
-for scripts, not something to rely on for compiled packages.
+for scripts, not something to rely on for compiled packages. The two in the
+graphical profiles, Manzolo Commander and Manzolo Notepad, are built in a
+clean Debian 13 and tried there before they go in it.
 
 ## Measuring the boot, and keeping it fast
 
@@ -191,20 +271,26 @@ A profile is a directory under `rootfs/profiles/` with:
 
 `make build PROFILE=name` builds it into `out/name/`.
 
-**`shell`** is the base plus the cloud kernel. 252 MB, ready in about 2.2 s.
+**`shell`** is the base plus the cloud kernel. 382 MB, ready in about 2.4 s.
 
-**`desktop`** is the light graphical session. 995 MB, about 3.6 s, a third of
-it the browser:
+**`desktop`** is the light graphical session. 1.3 GB, about 3.4 s, a quarter
+of it the browser:
 
 - `linux-image-amd64`, the generic kernel: the cloud kernel has no graphics
   drivers at all;
 - `libpam-systemd` and `dbus`, so that a normal user gets a seat (access to
   screen and input) when logging in;
 - `labwc`, a small Wayland window manager, `foot`, a terminal, `swaybg` for
-  the wallpaper, and one font;
-- `waybar`, a bar at the bottom (about 45 MB): two launchers, the open
-  windows, the clock. Without it a minimized window has nowhere to come
-  back from;
+  the wallpaper, and two fonts: Inter for what is read, DejaVu Sans Mono for
+  what is typed;
+- `waybar`, a bar at the bottom (about 45 MB): four launchers, the open
+  windows, network, volume, the clock, the way out. Without it a minimized
+  window has nowhere to come back from;
+- `fuzzel`, 350 kB: the list of the programs (`Super+Space`, or the logo on
+  the bar), and the list the power button opens. `distro-programs` gives it
+  as many lines as there are programs, and closes it when it is open;
+- `pipewire`, `pipewire-pulse`, `wireplumber`, 13 MB: without them the bar
+  has no volume to show and Firefox no sound to play;
 - `firefox-esr` (about 310 MB). NetSurf was tried first: 90 MB, but with so
   little JavaScript that today's sites did not work. A full browser is the
   one thing that cannot be made light;
@@ -214,18 +300,28 @@ it the browser:
   (`/etc/xdg/mimeapps.list`), "Files" in the bar and the menu, and the one
   D-Bus starts for a browser's "Show in folder"
   (`/usr/local/share/dbus-1/services/org.freedesktop.FileManager1.service`);
-- `wlrctl`, 66 kB, for the launchers of the bar: `wlrctl toplevel focus
-  app_id:foot || foot` brings the terminal to the front if it is open and
-  starts it otherwise. A launcher that always starts a new copy fills the
-  screen with terminals.
+- `wlrctl`, 66 kB, for the launchers of the bar: `distro-open foot foot`
+  brings the terminal to the front if it is open and starts it otherwise. A
+  launcher that always starts a new copy fills the screen with terminals;
+- `xdg-utils`, which opens a link with the browser, and `brightnessctl`,
+  46 kB, for the brightness keys of a laptop.
 
-The dark theme is three small files in `~/.config/labwc/`: `themerc-override`
-(window borders and menus), `environment` (`GTK_THEME=Adwaita:dark` for GTK
-programs) and foot, which is dark already. `rc.xml` adds `Super+T` and
-`Super+B`; `menu.xml` is the right-click menu, with reboot and power off.
-The bar is `~/.config/waybar/config.jsonc` and `style.css`; its "Power"
-button asks first, in a small terminal (`distro-power`: `p` powers off, `r`
-reboots, any other key cancels), so that a stray click turns nothing off.
+How it looks is above ("The look, in one file"); the files it ends up in are
+`/usr/share/themes/Distro/labwc/` (window borders, menus and the pictures of
+the three buttons), `~/.config/waybar/`, `~/.config/foot/` and
+`~/.config/fuzzel/`. The GTK programs read theirs from the defaults of
+`org.gnome.desktop.interface` (`90_distro-look.gschema.override`): on
+Wayland GTK 3 looks there and not in `~/.config/gtk-3.0/settings.ini`.
+
+`~/.config/labwc/rc.xml` adds `Super+T` (terminal), `Super+B` (browser),
+`Super+Space` (programs) and `Super+Q` (close), the same keys as in `dms`,
+and the volume keys; `menu.xml` is the right-click menu. The launchers of
+the bar have no words, only the icon of their program, and the name under
+the pointer; the middle button opens another terminal or another browser. Of
+the open windows only the one in use says its name: with every name written,
+the fifth window pushed the clock and the power button off the screen.
+The power button opens a list (`distro-power`: power off, restart, log out;
+Esc closes it), so that a stray click turns nothing off.
 Both profiles have `polkitd`: without it only root may power off, and the
 first try on a real PC ended with typing `shutdown` in a terminal.
 
@@ -239,10 +335,13 @@ With automatic login (`DISTRO_AUTOLOGIN=yes`, the default of a test image
 and of the live ISO) greetd starts the session once per boot, as
 `[initial_session]` at the end of `/etc/greetd/config.toml`. Without it, or
 after logging out, it shows **the login window**: `distro-greeter`, ours,
-about 500 lines of C with GTK 3 (`rootfs/greeter/`), inside `cage`, a
-compositor for a single fullscreen program. The logo, the host name, the
-users (one is a label, several a list), a password field, Reboot and Power
-off, the wallpaper behind; in Italian when the system is. It talks to greetd
+about 560 lines of C with GTK 3 (`rootfs/greeter/`), inside `cage`, a
+compositor for a single fullscreen program. The logo, the name of the
+system, the users (one is a label, several a list), a password field,
+Restart and Switch off, the wallpaper behind; in Italian when the system is.
+Its theme is that of every GTK program and the rest is a style sheet,
+`branding/overlay/usr/share/distro/greeter.css.in`; without it, or with a
+mistake in it, the window is plain but can be read. It talks to greetd
 over its socket (`create_session`, the password, `start_session`); a wrong
 password gives "Wrong password." and the field again. Why not GDM or
 LightDM: GDM brings GNOME Shell (hundreds of MB), LightDM an X server; greetd,
@@ -251,33 +350,55 @@ cage, json-glib and the greeter together are about 1.6 MB.
 The greeter is built and tested in a stage of the Dockerfile of its own:
 a fake greetd on a socket answers it, on a virtual X screen, in six cases
 (one user, two, none, a message from PAM, a second secret question, no
-socket). Thirteen injected defects, all caught. The installer removes
+socket), then a seventh time in the colours of the distro. Thirteen injected
+defects, all caught, and seven more in the look. An image with no password
+has a user with an empty one, not a locked one: after a logout Enter is
+enough to come back. The installer removes
 `[initial_session]` unless asked to keep the automatic login, and
 `make install-test` then logs in through the window, typing a wrong password
 and the right one as a person would (`scripts/hmp.py`, QEMU's monitor),
-and checks that labwc came up in a Wayland session of the user.
+and checks that labwc, or niri, came up in a Wayland session of the user.
 
 **`dms`** is niri, a scrolling Wayland compositor, with DankMaterialShell
 (bar, launcher, notifications, settings), the Ptyxis terminal and Firefox.
-1.4 GB, about 9 s:
+1.7 GB, about 10 s:
 
 - niri and DMS are not in Debian: they come from the DMS project's own
   repositories, added in `rootfs/profiles/dms/apt/`;
 - the stable `dms` package could not be installed on Debian 13 on 2026-12-19
   (it depends on `libdux-qt-runtime0`, which those repositories do not carry
   for Debian 13), so the profile uses the development build, `dms-git`;
-- `~/.bash_profile` runs `niri-session`; a link in
+- greetd starts `distro-session`, which runs `niri-session`; a link in
   `~/.config/systemd/user/niri.service.wants/` starts DMS with it;
 - `~/.config/niri/config.kdl` is a short configuration of ours: keyboard
-  layout from `distro.conf`, `Mod+T` terminal, `Mod+Space` launcher;
-- `distro-session-ready` sets the wallpaper at the first login, through
-  DMS's own command (`dms ipc call wallpaper set`).
+  layout from `distro.conf`, `Mod+T` terminal, `Mod+Space` launcher, and a
+  border of the accent around the window in use;
+- sound is PipeWire, as in `desktop`; the volume and brightness keys go
+  through the shell, which shows the level on the screen;
+- the weather in the panel is that of the city of the time zone (`setup.sh`):
+  left to itself, DMS gives everybody New York's;
+- the wallpaper and the pins of the dock are written where DMS keeps them,
+  `~/.local/state/dms/session.json`; `distro-session-ready` only brings the
+  dock out at the first login (`dms ipc call dock reveal`);
+- the shell takes its colours from a theme of ours,
+  `/usr/share/distro/dms-theme.json`, filled in from
+  `rootfs/branding/look.conf`; `~/.config/dms/settings.json` names it, and
+  says the fonts, the corners and the clock. The theme has two halves, and
+  "Dark mode" in the control centre goes from one to the other;
+- left alone, DMS paints the programs as well: at the first login it wrote
+  its lilac for GTK, Qt and Firefox under `~/.config`, with `matugen`. The
+  setting `runDmsMatugenTemplates` is `false` here, and the programs wear
+  what they wear in `desktop`. The switch then changes one thing outside the
+  shell, `color-scheme`. Firefox follows it; GTK 3 does not know it, so
+  `distro-gtk-theme`, a small service of the session, turns the GTK theme
+  with it: the window to open a file stayed dark over a white browser.
+  Commander and Notepad have a switch of their own;
 - `firefox-esr`, with its translation when the language of `distro.conf`
   has one;
 - `manzolo-commander` as the file manager, as in `desktop` (it replaced
   Thunar, 15 MB more, in 0.6.0), pinned in the dock;
-- the dark theme: the setting is written with `gsettings` at the first
-  login, but programs read it through the desktop portal. Without
+- the dark theme: the setting is a default of the system (a schema override),
+  but programs read it through the desktop portal. Without
   `xdg-desktop-portal` and `xdg-desktop-portal-gtk` the setting was there
   (`prefer-dark`) and Ptyxis and Firefox stayed light.
 
@@ -366,15 +487,17 @@ vtoyboot has to run again: easier to rebuild the file.
 
 The disk file also gets the firmware of the graphics cards (AMD, Intel,
 NVIDIA, from Debian's `non-free-firmware`): without it a real PC falls back
-to a plain frame buffer, with no 3D. Wi-Fi firmware is not there: wired
-network only. On an NVIDIA card the `dms` profile runs on nouveau, the open
-driver, not on NVIDIA's own. If niri cannot start, the login does not loop:
-it stays in a shell that says why.
+to a plain frame buffer, with no 3D. The firmware of the Wi-Fi cards is there
+too (Intel, Realtek, Atheros, MediaTek, Broadcom), as in the ISOs of the two
+graphical profiles. The shell profile has no program to join a network: cable
+only. On an NVIDIA card the `dms` profile runs on nouveau, the open
+driver, not on NVIDIA's own. If niri cannot start, the login window comes
+back, and `journalctl --user -b -u niri` says why.
 
 The first real try of `dms` (an RTX 3080 Ti) stopped in that shell, and Ctrl+D,
 which logs in again, brought the desktop up. At the first login nouveau was
 still loading its firmware: there was only the boot frame buffer, with no
-render node, and niri needs one. So `.bash_profile` now waits for
+render node, and niri needs one. So `distro-session` now waits for
 `/dev/dri/renderD*` (up to 15 s) and tries a second time if niri fails anyway.
 
 The disk file also enables Debian's `contrib` and `non-free`, where NVIDIA's
@@ -404,7 +527,9 @@ Everything you change lives in RAM and is gone at power off.
 Four pieces:
 
 - `iso/Dockerfile.system`: the profile with the generic kernel, the graphics
-  firmware (as for the Ventoy disk) and `live-boot`, the part of the
+  firmware (as for the Ventoy disk), that of Intel's sound chips where there
+  is sound (`firmware-sof-signed`, 35 MB: laptops of the last years are
+  silent without it; not tried on one yet) and `live-boot`, the part of the
   initramfs that looks for the medium, mounts the compressed system read-only
   and puts a layer in RAM on top (an overlay: that is why `findmnt /` says
   `overlay`).
@@ -431,8 +556,8 @@ stays with you.
 with BIOS and with UEFI (OVMF), and wants three answers on the serial line:
 root on `overlay`, the system `running` (no failed unit), sudo working. An
 ISO cut in half fails it. It was also booted by hand as a USB stick under
-UEFI. Sizes at 0.4.0: shell 361 MB (most of it firmware), dms 689 MB; about
-4.5 s to the shell prompt.
+UEFI. Sizes at 0.7.0: shell 383 MB (most of it firmware), desktop 731 MB,
+dms 871 MB; the shell one is up in 5.7 s.
 
 The GRUB of the ISO is not signed: Secure Boot must be off (Ventoy has its
 own way around that).
@@ -495,11 +620,16 @@ gone at the end, never on the command line. The window cannot be closed
 while it writes, and if it fails it says whether the disk was touched
 ("Nothing was written" before the step "Erasing", "The disk was erased"
 after). In `dms` it floats above the dock (a niri window rule added by the
-ISO), as the dock covers the bottom of tiled windows.
+ISO), as the dock covers the bottom of tiled windows. It speaks the language
+of the system, English or Italian; the details, which are the output of the
+script, stay in English.
 
 The icon belongs to the live system: `iso/live-desktop.sh` adds it to the
 dock or the bar when the ISO is made, keeping the files it changes, and the
-installer puts those back on the installed system.
+installer puts those back on the installed system. (GTK looks for the icons
+in a list, `icon-theme.cache`, written when the packages were installed: a
+new icon copied in the folder is a hole on the bar until the list is made
+again. The ISO checks that it is in it.)
 
 **Tests.** The window is built and tested at every ISO build, on a virtual
 screen, against `iso/gui/fake-distro-install`: the disk list, the checks of
@@ -513,6 +643,13 @@ before erasing, Cancel that erases anyway, the disk's id or `--yes` not
 passed, the reason of a failure not shown, the end taken from the exit
 alone (the last line, which `tee` can write after the exit, lost). An
 identical copy passes.
+
+All of it runs twice, in English and in Italian, and every text the window
+showed is compared: one that is the same in both was forgotten, and stops
+the ISO. So does a step of the real script without its Italian. Six more
+broken copies: a label and a question left in English, a step renamed in
+the script only, the disk lost in a translated step, "was the disk touched"
+read from the translated words, the two outcomes exchanged.
 
 `scripts/install-test.sh out/shell/iso/*.iso` (or `make install-test`)
 installs for real in QEMU, the way a PC is installed: the ISO as a USB stick,
@@ -548,7 +685,7 @@ before erasing, the inhibitor and the log, the loaders independent of each
 other and the firmware entry, the automatic login, eMMC boot areas and
 read-only disks left out, the end waiting for both the exit and the last
 line, the switch-off checked, the message on what was touched, the Wi-Fi
-firmware (`firmware-iwlwifi`, `firmware-realtek`). Not done yet:
+firmware (five packages, `iso/Dockerfile.system`). Not done yet:
 
 - Secure Boot (a signed shim and GRUB, as Debian's own installer uses);
 - GRUB updates: the loaders are installed once; `grub-pc` or
@@ -578,7 +715,8 @@ The tour writes into the disk image: build it again afterwards.
 - On zsh, an unquoted variable is not split into words: the scripts are bash
   and use arrays for the QEMU arguments.
 - The cloud kernel boots faster but cannot drive a screen: a graphical
-  profile needs the generic kernel, and pays for it (initrd 35 MB against 17).
+  profile needs the generic kernel, and pays for it (initrd 46 MB against 17:
+  the boot screen brings every video driver in it).
 - On Debian 13 the system language goes in `/etc/locale.conf`;
   `/etc/default/locale` is not read. Without `LANG=C.UTF-8` the terminal
   complains at every start.
@@ -596,10 +734,43 @@ The tour writes into the disk image: build it again afterwards.
 - `tar --exclude='dev/*'` is not anchored: it also emptied every directory
   called `dev` further down, a kernel module among them. Nothing complained
   until `update-initramfs` ran in the guest. `--anchored`.
-- A picture taken too early lies: on its second boot the `dms` session says
-  "ready" before the shell has painted, and the screenshot was plain grey.
+- A picture taken too early lies: of a second boot of `dms` the tour brought
+  back a plain grey screen. It waits for the report the guest prints in
+  `boot.log`, and found the one of the boot before, still there: now it
+  deletes the file first.
 - Boot times vary: out of six boots, five were between 2.0 and 2.2 s and one
   3.0 s. Leave room in the budget or the check cries wolf.
+- `~/.config/gtk-3.0/settings.ini` was written, right, and ignored: on
+  Wayland, where the schema `org.gnome.desktop.interface` is installed (a
+  browser brings it), GTK 3 takes theme, font and icons from there.
+- A colour put in `~/.config/gtk-3.0/gtk.css` wins over the style sheet of
+  the program itself, which then loses its own. A colour that is for
+  everybody belongs in the theme.
+- waybar cannot shorten the names of the open windows, and what does not fit
+  falls off the right end: first the power button. Try it with ten windows,
+  not with two.
+- waybar ends the programs its buttons started when it is reloaded or its
+  monitor goes away, a copy in progress included. `setsid -f` takes them out
+  of its reach (`distro-open` does it).
+- fuzzel 1.12 reads `StartupNotify` backwards: a program that says `true` is
+  started without the token a window needs to come to the front, and choosing
+  one that was open under another window did nothing. Two copies without that
+  line are in `/usr/local/share/applications` (`desktop/setup.sh`).
+- A user made by `useradd` with no password is locked, which is not the same
+  as having an empty one: automatic login works, and after the first logout
+  the login window refuses everybody. `passwd -d`.
+- An override of a schema with a mistyped key is skipped with a warning that
+  scrolls by: `glib-compile-schemas --strict`.
+- labwc moves a new window a little when it would cover another, and takes
+  the free part of the screen for its centre. The terminal of the first
+  start was opened before the bar had taken its strip: another centre, and
+  the second terminal came up over it, hiding all of it but a line. It now
+  waits for the line of waybar's log that says the bar is there.
+
+- `wpasupplicant` is only recommended by `network-manager`: installed with
+  `--no-install-recommends`, the panel of `dms` was there and could not join
+  any Wi-Fi network. Two radios made by the kernel (`mac80211_hwsim`), one
+  of them an access point, try it without hardware.
 
 ## Not there yet
 

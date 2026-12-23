@@ -22,6 +22,9 @@ dms-git
 # the shell draws SVG icons (the terminal's, many others) only with this plugin
 qt6-svg-plugins
 ptyxis
+# two fonts, those of branding/look.conf: Inter for everything that is read
+# (1.8 MB), DejaVu Sans Mono for what is typed
+fonts-inter-variable
 fonts-dejavu-core
 # the symbols and emoji that terminal programs print (Claude Code's arrows,
 # for one): DejaVu has neither, and they come out as empty boxes
@@ -56,8 +59,12 @@ xdg-utils
 # network: NetworkManager, so that the panel can join Wi-Fi and start a VPN;
 # with it installed build-rootfs.sh leaves the network to it instead of
 # systemd-networkd. OpenVPN is the kind of VPN its plugin adds.
+# wpasupplicant is what joins a Wi-Fi network: it is only recommended by
+# network-manager, and without it the panel shows none.
 network-manager
 network-manager-openvpn
+wpasupplicant
+wireless-regdb
 
 # dark theme: the setting lives in gsettings, and programs read it through
 # the desktop portal (without the portal they stay light)
@@ -67,11 +74,17 @@ libglib2.0-bin
 gsettings-desktop-schemas
 dconf-gsettings-backend
 
+# sound: the panel has a volume, and without these three (13 MB) nothing
+# behind it: it stayed at zero, and Firefox was silent
+pipewire
+pipewire-pulse
+wireplumber
+
 # lets the person at the screen power off and reboot without being root
 polkitd
 
 # the boot and shutdown screen: the logo and a spinner (our theme, in
-# rootfs/branding/plymouth/), Esc shows the messages under it
+# rootfs/branding/overlay/), Esc shows the messages under it
 plymouth
 
 # the login window: greetd runs distro-greeter (ours, GTK 3) inside cage

@@ -1,9 +1,9 @@
 # The whole round, from nothing
 
-What follows was run on 2026-12-19 on a PC with Docker, QEMU/KVM and
-libvirt, after deleting the virtual machines, the `out/` directory and the
-Docker images, and with the build cache switched off (`NO_CACHE=1`). Every
-number and every picture comes from that run.
+What follows was run on 2026-12-23, with version 0.7.0, on a PC with Docker,
+QEMU/KVM and libvirt, and with the build cache switched off (`NO_CACHE=1`).
+Every number and every picture comes from that run, but the two of libvirt
+at the end.
 
 The pictures are not taken by hand: `make tour` boots the profile, presses
 keys through the QEMU monitor as a person would on the keyboard, and saves
@@ -12,19 +12,15 @@ layout and the shortcuts work.
 
 ## 1. Build
 
-    NO_CACHE=1 make build PROFILE=shell      # 28 s
-    NO_CACHE=1 make build PROFILE=desktop    # 67 s
-    NO_CACHE=1 make build PROFILE=dms        # 98 s
+    NO_CACHE=1 make build PROFILE=shell      # 102 s
+    NO_CACHE=1 make build PROFILE=desktop    # 194 s
+    NO_CACHE=1 make build PROFILE=dms        # 202 s
 
 | Profile | Kernel | Packages | Root filesystem |
 |---|---|---|---|
-| `shell` | 6.12 cloud | 130 | 216 MB |
-| `desktop` | 6.12 generic | 302 | 643 MB |
-| `dms` | 6.12 generic | 486 | 1.4 GB |
-
-After that run the desktop profile got a bar and Firefox in place of
-NetSurf: it is now 968 MB and ready in about 3.7 s, and its pictures below
-are the new ones.
+| `shell` | 6.12 cloud | 195 | 382 MB |
+| `desktop` | 6.12 generic | 543 | 1.3 GB |
+| `dms` | 6.12 generic | 656 | 1.7 GB |
 
 Each build leaves `disk.img` (4 GB, sparse), `vmlinuz` and `initrd.img` in
 `out/<profile>/`.
@@ -32,19 +28,21 @@ Each build leaves `disk.img` (4 GB, sparse), `vmlinuz` and `initrd.img` in
 ## 2. Measure the boot
 
     make boot-time PROFILE=shell
-    Startup finished in 1.502s (kernel) + 794ms (userspace) = 2.296s
-    OK: 2296 ms, budget 3500 ms
+    Startup finished in 1.574s (kernel) + 780ms (userspace) = 2.355s
+    OK: 2355 ms, budget 3500 ms
 
     make boot-time PROFILE=desktop
-    session ready 3.68 s after the kernel started
-    OK: 3680 ms, budget 4500 ms
+    Startup finished in 1.808s (kernel) + 1.362s (userspace) = 3.171s
+    session ready 3.37 s after the kernel started
+    OK: 3370 ms, budget 4500 ms
 
     make boot-time PROFILE=dms
-    session ready 9.42 s after the kernel started
-    OK: 9420 ms, budget 13000 ms
+    Startup finished in 1.875s (kernel) + 1.348s (userspace) = 3.224s
+    session ready 9.92 s after the kernel started
+    OK: 9920 ms, budget 13000 ms
 
 For `dms` "ready" means the shell's service has started: the wallpaper and
-the bar are painted a few seconds later.
+the bar are on the screen by then, the dock comes out right after.
 
 ## 3. The shell profile
 
@@ -67,36 +65,69 @@ The same commands typed in the terminal. The guest keyboard is Italian, and
 
 ![desktop: the terminal](screenshots/desktop-terminal.png)
 
-`Super+B` opens Firefox, translated and dark. In the bar: the two
-launchers on the left, the open windows in the middle, the clock.
+`Super+Space`, or the logo on the bar, opens the list of the programs;
+typing finds them.
+
+![desktop: the list of the programs](screenshots/desktop-launcher.png)
+
+Manzolo Commander and Manzolo Notepad, opened from there with four letters
+each. In the bar: the launchers on the left, the open windows in the middle
+(the one in use says its name), network, volume, clock and power button.
+
+![desktop: the file manager and the editor](screenshots/desktop-programs.png)
+
+`Super+B` opens Firefox, translated and dark.
 
 ![desktop: the browser](screenshots/desktop-browser.png)
+
+The way out: the power button asks what to do, and after "log out" there is
+the login window.
+
+![desktop: the power list](screenshots/desktop-power.png)
+
+![desktop: the login window](screenshots/desktop-login.png)
 
 ## 5. The dms profile
 
     make tour PROFILE=dms
 
-First boot: DankMaterialShell says hello, in the language of `distro.conf`.
-
-![dms: welcome](screenshots/dms-welcome.png)
-
-Second boot: the desktop, with the bar.
+First boot: niri, the wallpaper, the dock, and the bar with the clock in the
+language of `distro.conf`.
 
 ![dms: the desktop](screenshots/dms-desktop.png)
 
-`Super+Space` opens the launcher; typing finds the programs.
+The other pictures are of the second boot. `Super+Space` opens the launcher;
+typing finds the programs.
 
 ![dms: the launcher](screenshots/dms-launcher.png)
 
-`Super+T` opens Ptyxis, dark like the rest.
+`Super+T` opens Ptyxis, in the colours of the terminal of `desktop`.
 
 ![dms: the terminal](screenshots/dms-terminal.png)
+
+The control centre, and the shell with its "Dark mode" switched off.
+
+![dms: the control centre](screenshots/dms-control-center.png)
+
+![dms: the light half](screenshots/dms-light.png)
+
+The file manager and the editor, opened from the launcher. The window in use
+has the border of the accent.
+
+![dms: the programs](screenshots/dms-programs.png)
+
+After "log out", or without the automatic login, the login window: the same
+program and the same files as in `desktop`.
+
+![dms: the login window](screenshots/dms-login.png)
 
 `Super+B` opens Firefox, translated and dark.
 
 ![dms: the browser](screenshots/dms-browser.png)
 
 ## 6. As libvirt virtual machines
+
+(The two pictures here are of 2026-12-19, with the look of that day.)
 
     make vm PROFILE=shell        # manzolo-distro-shell    (qemu:///system)
     make vm PROFILE=desktop      # manzolo-distro-desktop  (qemu:///system)
