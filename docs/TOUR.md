@@ -1,6 +1,6 @@
 # The whole round, from nothing
 
-What follows was run on 2026-12-23, with version 0.7.0, on a PC with Docker,
+What follows was run on 2026-12-23, with version 0.7.1, on a PC with Docker,
 QEMU/KVM and libvirt, and with the build cache switched off (`NO_CACHE=1`).
 Every number and every picture comes from that run, but the two of libvirt
 at the end.
@@ -12,8 +12,8 @@ layout and the shortcuts work.
 
 ## 1. Build
 
-    NO_CACHE=1 make build PROFILE=shell      # 102 s
-    NO_CACHE=1 make build PROFILE=desktop    # 183 s
+    NO_CACHE=1 make build PROFILE=shell      # 105 s
+    NO_CACHE=1 make build PROFILE=desktop    # 185 s
     NO_CACHE=1 make build PROFILE=dms        # 208 s
 
 | Profile | Kernel | Packages | Root filesystem |
@@ -28,18 +28,18 @@ Each build leaves `disk.img` (4 GB, sparse), `vmlinuz` and `initrd.img` in
 ## 2. Measure the boot
 
     make boot-time PROFILE=shell
-    Startup finished in 1.623s (kernel) + 950ms (userspace) = 2.573s
-    OK: 2573 ms, budget 3500 ms
+    Startup finished in 1.552s (kernel) + 903ms (userspace) = 2.456s
+    OK: 2456 ms, budget 3500 ms
 
     make boot-time PROFILE=desktop
-    Startup finished in 1.992s (kernel) + 1.311s (userspace) = 3.304s
-    session ready 4.00 s after the kernel started
-    OK: 4000 ms, budget 4500 ms
+    Startup finished in 1.943s (kernel) + 1.127s (userspace) = 3.070s
+    session ready 3.64 s after the kernel started
+    OK: 3640 ms, budget 4500 ms
 
     make boot-time PROFILE=dms
-    Startup finished in 2.067s (kernel) + 1.762s (userspace) = 3.830s
-    session ready 11.68 s after the kernel started
-    OK: 11680 ms, budget 13000 ms
+    Startup finished in 2.090s (kernel) + 1.894s (userspace) = 3.984s
+    session ready 10.90 s after the kernel started
+    OK: 10900 ms, budget 13000 ms
 
 For `dms` "ready" means the shell's service has started: the wallpaper and
 the bar are on the screen by then, the dock comes out right after.
@@ -85,6 +85,10 @@ the login window.
 
 ![desktop: the power list](screenshots/desktop-power.png)
 
+The other theme: `distro-theme indigo`, or "Theme" in the list.
+
+![desktop: the indigo theme](screenshots/desktop-indigo.png)
+
 ![desktop: the login window](screenshots/desktop-login.png)
 
 ## 5. The dms profile
@@ -110,6 +114,10 @@ The control centre, and the shell with its "Dark mode" switched off.
 ![dms: the control centre](screenshots/dms-control-center.png)
 
 ![dms: the light half](screenshots/dms-light.png)
+
+The other theme, `distro-theme indigo`.
+
+![dms: the indigo theme](screenshots/dms-indigo.png)
 
 The file manager and the editor, opened from the launcher. The window in use
 has the border of the accent.

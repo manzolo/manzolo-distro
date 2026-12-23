@@ -12,7 +12,8 @@
 # language is that of DISTRO_LANG, English when there is no file for it. A
 # caller adds words of its own by exporting LOOK_NAME. A template that asks
 # for a word nobody defined stops everything: a desktop with "@ACCENT@"
-# written on it is not a thing to ship. An at sign that has to stay is
+# written on it is not a thing to ship. With LOOK_THEME=indigo the accent is
+# that of LOOK_INDIGO_ACCENT and its companions. An at sign that has to stay is
 # written twice (@@DEFAULT_AUDIO_SINK@@), also around a word that exists.
 set -eu
 
@@ -26,6 +27,15 @@ words="$here/words/$lang.conf"
 [ -f "$words" ] || words="$here/words/en.conf"
 . "$here/look.conf"
 . "$words"
+
+if [ "${LOOK_THEME:-orange}" != orange ]; then
+    upper=$(echo "$LOOK_THEME" | tr 'a-z' 'A-Z')
+    for part in ACCENT ACCENT_FG ACCENT_NAME; do
+        eval "value=\${LOOK_${upper}_$part:-}"
+        [ -n "$value" ] || { echo "apply-look: no LOOK_${upper}_$part in look.conf, for the theme $LOOK_THEME" >&2; exit 1; }
+        eval "LOOK_$part=\$value"
+    done
+fi
 
 # A colour is # and six digits. With five, or with a name, every program
 # would make something of its own of it.

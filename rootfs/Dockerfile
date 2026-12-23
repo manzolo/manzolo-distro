@@ -36,7 +36,10 @@ RUN /branding/test-look.sh \
  && cp -a /made /worn && cp -a /branding/overlay/. /worn/ \
  && /branding/apply-look.sh /worn /branding/overlay \
  && set -a && . /branding/look.conf && set +a \
- && LOOK_ROOT=/worn xvfb-run -a /greeter/run-tests.sh look
+ && /branding/test-theme.sh /worn \
+ && LOOK_ROOT=/worn xvfb-run -a /greeter/run-tests.sh look \
+ && LOOK_ROOT=/worn LOOK_GTK=Distro-Indigo-dark LOOK_ACCENT="$LOOK_INDIGO_ACCENT" \
+      xvfb-run -a /greeter/run-tests.sh look
 
 FROM debian:trixie-slim
 

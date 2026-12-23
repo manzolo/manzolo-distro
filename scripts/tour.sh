@@ -50,7 +50,7 @@ case "$profile" in
         ;;
     desktop)
         picture() { hmp shot "$shots/desktop-$1.png"; echo "saved docs/screenshots/desktop-$1.png"; }
-        TOUR_HOLD=110 boot 5
+        TOUR_HOLD=150 boot 5
         picture first-boot
         hmp type "$DISTRO_KEYBOARD" $'cat /etc/os-release; systemd-analyze\n'; sleep 2
         picture terminal
@@ -61,6 +61,14 @@ case "$profile" in
         hmp key meta_l-spc; sleep 2
         hmp type "$DISTRO_KEYBOARD" $'note\n'; sleep 5
         picture programs
+        # The other theme, put on from a terminal, and back.
+        hmp key meta_l-t; sleep 2
+        hmp type "$DISTRO_KEYBOARD" $'pkill -f manzolo-commander; distro-theme indigo\n'; sleep 14
+        hmp key meta_l-spc; sleep 2
+        hmp type "$DISTRO_KEYBOARD" $'comm\n'; sleep 5
+        picture indigo
+        hmp key alt-tab; sleep 1
+        hmp type "$DISTRO_KEYBOARD" $'distro-theme orange; exit\n'; sleep 14
         hmp key meta_l-b; sleep 18
         picture browser
         # The way out: the power list, then the login window.
@@ -80,7 +88,7 @@ case "$profile" in
         # Second boot, with what the shell wrote for itself at the first: the
         # launcher, the terminal, the control centre dark and light, the file
         # manager with the editor, the browser.
-        TOUR_HOLD=150 boot 14
+        TOUR_HOLD=190 boot 14
         hmp key meta_l-spc; sleep 3
         hmp type "$DISTRO_KEYBOARD" "manzolo"; sleep 2
         hmp key ctrl-print; sleep 3
@@ -95,6 +103,11 @@ case "$profile" in
         hmp key ctrl-print; sleep 3
         hmp key esc; sleep 1
         hmp type "$DISTRO_KEYBOARD" $'dms ipc call theme dark\n'; sleep 2
+        # The other theme, and back.
+        hmp type "$DISTRO_KEYBOARD" $'distro-theme indigo; dms ipc call control-center open\n'; sleep 16
+        hmp key ctrl-print; sleep 3
+        hmp key esc; sleep 1
+        hmp type "$DISTRO_KEYBOARD" $'distro-theme orange\n'; sleep 14
         for program in commander notepad; do
             hmp key meta_l-spc; sleep 2
             hmp type "$DISTRO_KEYBOARD" "$program"; sleep 2
@@ -118,7 +131,7 @@ case "$profile" in
         NO_3D=1 TOUR_HOLD=10 boot 2
         hmp shot "$shots/dms-login.png"; echo "saved docs/screenshots/dms-login.png"
         finish
-        collect dms-desktop dms-launcher dms-terminal dms-control-center dms-light dms-programs dms-browser
+        collect dms-desktop dms-launcher dms-terminal dms-control-center dms-light dms-indigo dms-programs dms-browser
         ;;
     *)
         echo "no tour for profile $profile" >&2

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=@SAY_THEME@
+Comment=The colour of the desktop: orange or indigo
+Comment[it]=Il colore della scrivania: arancio o indaco
+Exec=distro-theme --choose
+Icon=distro-theme
+Terminal=false
+Categories=Settings;
+Keywords=theme;colour;tema;colore;arancio;indaco;

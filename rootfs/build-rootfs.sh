@@ -65,6 +65,17 @@ if [ -e /tmp/profile/GRAPHICAL ]; then
     cp -a /tmp/made/. /
     LOOK_KEYBOARD="$DISTRO_KEYBOARD" \
         /tmp/branding/apply-look.sh / /tmp/branding/overlay /tmp/profile/overlay
+    # The second theme (distro-theme): the few files that a program finds by
+    # the name of the theme, filled in with the other accent.
+    LOOK_THEME=indigo LOOK_KEYBOARD="$DISTRO_KEYBOARD" \
+        /tmp/branding/apply-look.sh /tmp/indigo /tmp/branding/overlay /tmp/profile/overlay
+    if [ -d /tmp/indigo/usr/share/themes/Distro/labwc ]; then
+        cp -a /tmp/indigo/usr/share/themes/Distro/labwc /usr/share/themes/Distro-Indigo/
+    fi
+    if [ -e /tmp/indigo/usr/share/distro/dms-theme.json ]; then
+        cp -a /tmp/indigo/usr/share/distro/dms-theme.json /usr/share/distro/dms-theme-indigo.json
+    fi
+    rm -rf /tmp/indigo
     # after the templates: some of them are icons
     gtk-update-icon-cache -q -f /usr/share/icons/hicolor
     [ -e /usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml ] \

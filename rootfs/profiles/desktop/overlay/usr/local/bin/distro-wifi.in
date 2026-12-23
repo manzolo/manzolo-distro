@@ -30,8 +30,9 @@ helpline=white,black
 roottext=white,black
 '
 export NEWT_COLORS
+accent=$(distro-theme --accent)
 exec foot --app-id=distro-wifi --title=Wi-Fi \
     -o colors.background=@BG_HEX@ -o colors.regular0=@BG_HEX@ \
-    -o colors.bright7=@FG_HEX@ -o colors.bright3=@ACCENT_HEX@ \
+    -o colors.bright7=@FG_HEX@ -o colors.bright3="${accent#\#}" \
     -o colors.bright0=@LINE_HEX@ \
     sh -c 'printf "\n  @SAY_SEARCH@..."; nmcli device wifi list --rescan yes > /dev/null 2>&1; exec nmtui-connect'

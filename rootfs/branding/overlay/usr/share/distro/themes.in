@@ -1,0 +1,4 @@
+# The themes distro-theme can put on, from branding/look.conf:
+# name accent name-for-GNOME GTK-theme
+orange @ACCENT@ @ACCENT_NAME@ Distro
+indigo @INDIGO_ACCENT@ @INDIGO_ACCENT_NAME@ Distro-Indigo

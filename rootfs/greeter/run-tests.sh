@@ -9,7 +9,7 @@ cd "$(dirname "$0")"
 export GDK_BACKEND=x11 G_DEBUG=fatal-criticals
 unset WAYLAND_DISPLAY
 if [ "${1:-}" = look ]; then
-    export G_DEBUG=fatal-warnings GTK_THEME=Distro-dark \
+    export G_DEBUG=fatal-warnings GTK_THEME="${LOOK_GTK:-Distro-dark}" \
         XDG_DATA_DIRS="$LOOK_ROOT/usr/share:/usr/local/share:/usr/share" \
         DISTRO_GREETER_STYLE="$LOOK_ROOT/usr/share/distro/greeter.css" \
         DISTRO_GREETER_ICONS="$LOOK_ROOT/usr/share/distro/icons"

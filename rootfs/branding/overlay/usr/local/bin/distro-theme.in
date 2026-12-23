@@ -1,0 +1,180 @@
+#!/bin/sh
+# distro-theme: the colour of the desktop, orange or indigo.
+#
+#   distro-theme NAME           this person's desktop, then (with the
+#                               password) the boot screen and the login window
+#   distro-theme --desktop NAME this person's desktop only
+#   distro-theme --system NAME  the boot screen, the login window and the
+#                               users to come; run by root
+#   distro-theme --choose       asks which one, in a window
+#   distro-theme --current | --accent | --list
+#
+# The files of a person are theirs: only the accent of the other theme is
+# replaced in them, wherever it is written, and the name of its theme. What
+# was changed by hand stays.
+set -eu
+share=${DISTRO_THEME_SHARE:-/usr/share/distro}
+root=${DISTRO_THEME_ROOT:-}
+themes=$share/themes
+
+fail() { echo "distro-theme: $*" >&2; exit 1; }
+names() { sed -n 's/^\([a-z][a-z]*\) .*/\1/p' "$themes"; }
+field() { awk -v name="$1" -v n="$2" '$1 == name { print $n }' "$themes"; }
+known() { [ -n "${1:-}" ] && names | grep -qxF -- "$1" || fail "no theme «${1:-}»; there are: $(names | tr '\n' ' ')"; }
+current() {
+    for file in "${XDG_CONFIG_HOME:-$HOME/.config}/distro-theme" "$root/etc/distro-theme"; do
+        if [ -r "$file" ]; then cat "$file"; return; fi
+    done
+    names | head -n 1
+}
+
+# recolour THEME FILE...: the accents of the other themes become its own.
+recolour() {
+    to=$(field "$1" 2); to=${to#\#}
+    only=$1
+    shift
+    for file in "$@"; do
+        [ -f "$file" ] || continue
+        for other in $(names); do
+            [ "$other" != "$only" ] || continue
+            from=$(field "$other" 2)
+            sed -i --follow-symlinks "s/${from#\#}/$to/gI" "$file"
+        done
+    done
+}
+
+# wear THEME FOLDER: the settings under a home (or /etc/skel).
+wear() {
+    recolour "$1" "$2/.config/fuzzel/fuzzel.ini" "$2/.config/foot/foot.ini" "$2/.config/waybar/style.css" \
+        "$2/.config/niri/config.kdl" "$2/.config/gtk-4.0/gtk.css" "$2/.config/manzolo-notepad/settings.ini"
+    windows=$2/.config/labwc/rc.xml
+    [ ! -f "$windows" ] || sed -i --follow-symlinks \
+        "s|<name>Distro\(-Indigo\)\{0,1\}</name>|<name>$(field "$1" 4)</name>|" "$windows"
+    shell=$2/.config/dms/settings.json
+    [ ! -f "$shell" ] || sed -i --follow-symlinks \
+        "s|/usr/share/distro/dms-theme\(-indigo\)\{0,1\}\.json|$(shell_theme "$1")|" "$shell"
+    if [ -d "$2/.config" ]; then echo "$1" > "$2/.config/distro-theme"; fi
+}
+shell_theme() {
+    if [ "$1" = orange ]; then echo /usr/share/distro/dms-theme.json; else echo "/usr/share/distro/dms-theme-$1.json"; fi
+}
+
+desktop() {
+    known "$1"
+    wear "$1" "$HOME"
+    # The GTK programs, open ones too. A theme somebody chose is left alone.
+    schema=org.gnome.desktop.interface
+    if command -v gsettings > /dev/null; then
+        gtk=$(field "$1" 4)
+        case "$(gsettings get $schema gtk-theme 2> /dev/null)" in
+            "'Distro-dark'"|"'Distro-Indigo-dark'") gsettings set $schema gtk-theme "$gtk-dark" ;;
+            "'Distro'"|"'Distro-Indigo'") gsettings set $schema gtk-theme "$gtk" ;;
+        esac
+        gsettings set $schema accent-color "$(field "$1" 3)" 2> /dev/null || true
+    fi
+    # What is running reads its file again. (niri and DMS look at theirs.)
+    pkill -HUP -u "$(id -u)" -x labwc || true
+    pkill -USR2 -u "$(id -u)" -x waybar || true
+    # The editor writes its settings when it closes, with the colour it had:
+    # once more after that.
+    if pgrep -u "$(id -u)" -x manzolo-notepad > /dev/null; then
+        setsid -f sh -c 'while pgrep -u "$(id -u)" -x manzolo-notepad > /dev/null; do sleep 1; done
+            exec "$0" --notepad' "$0" > /dev/null 2>&1 < /dev/null
+    fi
+}
+
+system() {
+    known "$1"
+    [ -n "$root" ] || [ "$(id -u)" = 0 ] || fail "--system is for root: sudo distro-theme --system $1"
+    gtk=$(field "$1" 4)
+    # The login window and whoever has not chosen take the GTK theme from here.
+    defaults=$root/usr/share/glib-2.0/schemas/90_distro-look.gschema.override
+    sed -i -e "s|^gtk-theme=.*|gtk-theme='$gtk-dark'|" -e "s|^accent-color=.*|accent-color='$(field "$1" 3)'|" "$defaults"
+    sed -i "s|^gtk-theme-name=.*|gtk-theme-name=$gtk-dark|" "$root/etc/gtk-3.0/settings.ini"
+    wear "$1" "$root/etc/skel"
+    pictures=$root/usr/share/plymouth/themes/manzolo
+    cp "$pictures/spinner-$1.png" "$pictures/spinner.png"
+    echo "$1" > "$root/etc/distro-theme"
+    [ -z "$root" ] || return 0
+    /usr/lib/*-linux-gnu/glib-2.0/glib-compile-schemas /usr/share/glib-2.0/schemas
+    # The boot screen is inside the initramfs. Two systems keep the one they
+    # have: the live, whose is on the medium, and a disk file for Ventoy
+    # (scripts/vhd.sh), which finds its root with an initramfs prepared on
+    # purpose by vtoyboot.
+    if [ "$(findmnt -no FSTYPE /)" = overlay ] || [ -e /usr/local/sbin/vhd-initrd-check ]; then
+        echo "@SAY_THEME_BOOT_KEPT@"
+    elif [ -x /usr/sbin/update-initramfs ]; then
+        update-initramfs -u > /dev/null
+        echo "@SAY_THEME_DONE@"
+    fi
+}
+
+both() {
+    desktop "$1"
+    sudo -n true 2> /dev/null || echo "@SAY_THEME_PASSWORD@"
+    if ! sudo "$0" --system "$1"; then
+        echo "@SAY_THEME_HALF@"
+        return 1
+    fi
+}
+
+# in_a_window COMMAND...: in a terminal of its own, which closes with it.
+in_a_window() {
+    if command -v foot > /dev/null; then
+        exec setsid -f foot --app-id=distro-theme --title="@SAY_THEME@" --window-size-chars=76x12 "$@"
+    fi
+    exec setsid -f ptyxis --new-window --title="@SAY_THEME@" -- "$@"
+}
+
+say() { case "$1" in orange) echo "@SAY_ORANGE@" ;; indigo) echo "@SAY_INDIGO@" ;; *) echo "$1" ;; esac; }
+
+choose() {
+    command -v fuzzel > /dev/null || in_a_window "$0" --ask
+    pkill -x fuzzel && sleep 0.1
+    at=$(for name in $(names); do say "$name"; done \
+        | fuzzel --dmenu --index --lines "$(names | wc -l)" --width 22 --prompt "@SAY_THEME@  ") || return 0
+    case "$at" in ''|*[!0-9]*) return 0 ;; esac
+    name=$(names | sed -n "$((at + 1))p")
+    [ -n "$name" ] || return 0
+    desktop "$name"
+    # No window for a password that nobody asks.
+    if sudo -n true 2> /dev/null; then
+        sudo "$0" --system "$name"
+    else
+        in_a_window "$0" --finish "$name"
+    fi
+}
+
+ask() {
+    n=0
+    for name in $(names); do
+        n=$((n + 1))
+        mark=" "; [ "$name" != "$(current)" ] || mark="*"
+        printf '  %s %d  %s\n' "$mark" "$n" "$(say "$name")"
+    done
+    printf '\n  @SAY_THEME@ (1-%d): ' "$n"
+    read -r answer || return 0
+    case "$answer" in ''|*[!0-9]*) return 0 ;; esac
+    name=$(names | sed -n "${answer}p")
+    [ -n "$name" ] || return 0
+    finish "$name"
+}
+
+finish() {
+    both "$1" || true
+    sleep 3
+}
+
+case "${1:-}" in
+    --list) names ;;
+    --current) current ;;
+    --accent) field "$(current)" 2 ;;
+    --desktop) desktop "${2:-}" ;;
+    --system) system "${2:-}" ;;
+    --choose) choose ;;
+    --ask) ask ;;
+    --finish) known "${2:-}"; finish "$2" ;;
+    --notepad) recolour "$(current)" "$HOME/.config/manzolo-notepad/settings.ini" ;;
+    ''|-*) sed -n '2,/^#   distro-theme --current/s/^# \{0,1\}//p' "$0"; [ "${1:-}" = --help ] || exit 2 ;;
+    *) known "$1"; both "$1" ;;
+esac

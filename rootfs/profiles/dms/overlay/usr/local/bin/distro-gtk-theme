@@ -7,12 +7,14 @@
 schema=org.gnome.desktop.interface
 follow() {
     case "$(gsettings get $schema color-scheme)" in
-        *dark*) want=Distro-dark ;;
-        *) want=Distro ;;
+        *dark*) half=-dark ;;
+        *) half="" ;;
     esac
+    # Either theme of the distro (distro-theme) has the two halves.
     case "$(gsettings get $schema gtk-theme)" in
-        "'$want'") ;;
-        "'Distro'"|"'Distro-dark'") gsettings set $schema gtk-theme "$want" ;;
+        "'Distro$half'"|"'Distro-Indigo$half'") ;;
+        "'Distro'"|"'Distro-dark'") gsettings set $schema gtk-theme "Distro$half" ;;
+        "'Distro-Indigo'"|"'Distro-Indigo-dark'") gsettings set $schema gtk-theme "Distro-Indigo$half" ;;
     esac
 }
 follow

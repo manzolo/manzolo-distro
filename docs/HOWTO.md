@@ -200,6 +200,39 @@ a line and weak under text (3.0:1); `#cf5a0c`, from the same wallpaper, is
 writes white on what is selected, so an accent too pale for it (less than
 3:1) stops the build.
 
+### Two themes, orange and indigo
+
+The accent is the only thing a second theme changes, so it is three more
+lines of `look.conf` (`LOOK_INDIGO_ACCENT` and its companions). The build
+makes with them what a program finds by the name of its theme: the GTK theme
+"Distro-Indigo", the window theme of labwc, the theme of DMS, the spinner of
+the boot screen. `distro-theme` ("Theme" in the list of the programs) goes
+from one to the other while the system runs:
+
+    distro-theme indigo             # the desktop, then the computer (password)
+    distro-theme --desktop indigo   # this person's desktop only
+    distro-theme --current
+
+- in the files of a person (`~/.config`: the bar, the list of the programs,
+  the terminal, niri, Notepad) it replaces the accent of the other theme,
+  wherever it is written, and nothing else: a colour or a key changed by hand
+  stays, and going back gives the same files to the letter;
+- the bar, the windows and the shell change at once, and so does what is
+  opened from then on. Commander, Notepad and the terminals already open
+  keep the colour they started with: open them again;
+- the login window, the boot screen and the users to come belong to the
+  computer: that part runs with `sudo` and makes the initramfs again, where
+  the boot screen is. The live and the disk files for Ventoy keep the orange
+  one: the initramfs of the first is on the medium, that of the second was
+  prepared by vtoyboot;
+- `test-theme.sh`, in the `look` stage, puts the themes on and off a home
+  and a system made for it: a wrong name changes nothing, and orange, indigo,
+  orange is where it started.
+
+A third one: its three lines in `look.conf`, its line in
+`branding/overlay/usr/share/distro/themes.in`, its call in `make-look.sh`, and
+the places that say `indigo` in `build-rootfs.sh` and `distro-theme.in`.
+
 ## The first choices: distro.conf
 
     DISTRO_NAME, DISTRO_ID, DISTRO_HOSTNAME   who the distro is
@@ -271,9 +304,9 @@ A profile is a directory under `rootfs/profiles/` with:
 
 `make build PROFILE=name` builds it into `out/name/`.
 
-**`shell`** is the base plus the cloud kernel. 382 MB, ready in about 2.6 s.
+**`shell`** is the base plus the cloud kernel. 382 MB, ready in about 2.5 s.
 
-**`desktop`** is the light graphical session. 1.3 GB, about 4.0 s, a quarter
+**`desktop`** is the light graphical session. 1.3 GB, about 3.6 s, a quarter
 of it the browser:
 
 - `linux-image-amd64`, the generic kernel: the cloud kernel has no graphics
@@ -361,7 +394,7 @@ and checks that labwc, or niri, came up in a Wayland session of the user.
 
 **`dms`** is niri, a scrolling Wayland compositor, with DankMaterialShell
 (bar, launcher, notifications, settings), the Ptyxis terminal and Firefox.
-1.7 GB, about 12 s:
+1.7 GB, about 11 s:
 
 - niri and DMS are not in Debian: they come from the DMS project's own
   repositories, added in `rootfs/profiles/dms/apt/`;
@@ -556,7 +589,7 @@ stays with you.
 with BIOS and with UEFI (OVMF), and wants three answers on the serial line:
 root on `overlay`, the system `running` (no failed unit), sudo working. An
 ISO cut in half fails it. It was also booted by hand as a USB stick under
-UEFI. Sizes at 0.7.0: shell 383 MB (most of it firmware), desktop 731 MB,
+UEFI. Sizes at 0.7.1: shell 383 MB (most of it firmware), desktop 731 MB,
 dms 871 MB; the shell one is up in 5.7 s.
 
 The GRUB of the ISO is not signed: Secure Boot must be off (Ventoy has its

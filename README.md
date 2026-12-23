@@ -10,15 +10,15 @@ ISO for BIOS and UEFI.
 **Want to build your own?** Read [docs/HOWTO.md](docs/HOWTO.md): it explains
 every piece and what to change.
 
-## Where it stands (0.7.0, 2026-12-23)
+## Where it stands (0.7.1, 2026-12-23)
 
 Debian 13 (trixie) base, three profiles to choose from at build time:
 
 | Profile | What you get | On disk | Ready after |
 |---|---|---|---|
-| `shell` | a console | 382 MB | about 2.6 s |
-| `desktop` | labwc (Wayland) with a bar, a terminal and Firefox: the light desktop | 1.3 GB | about 4.0 s |
-| `dms` | niri with DankMaterialShell, the Ptyxis terminal and Firefox | 1.7 GB | about 12 s |
+| `shell` | a console | 382 MB | about 2.5 s |
+| `desktop` | labwc (Wayland) with a bar, a terminal and Firefox: the light desktop | 1.3 GB | about 3.6 s |
+| `dms` | niri with DankMaterialShell, the Ptyxis terminal and Firefox | 1.7 GB | about 11 s |
 
 ![The desktop profile](docs/screenshots/desktop-programs.png)
 
@@ -55,6 +55,9 @@ and [Italian](https://github.com/manzolo/manzolo-distro/releases/download/videos
   [one file](rootfs/branding/look.conf). `Super+Space` is the list of the
   programs, `Super+T` the terminal and `Super+B` the browser in both
   graphical profiles.
+- Two themes, orange and indigo: "Theme" in the list of the programs, or
+  `distro-theme indigo`. The desktop changes at once; the boot screen and
+  the login window too, with the password.
 - The author's package repository is configured: Manzolo Commander and
   Manzolo Notepad come from it in the graphical profiles, nothing else by
   default, and `sudo apt install ssh-manager` and friends just work.

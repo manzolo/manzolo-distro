@@ -19,6 +19,9 @@
       <action name="Execute" command="distro-open it.manzolo.Notepad manzolo-notepad" />
     </item>
     <separator />
+    <item label="@SAY_THEME@…">
+      <action name="Execute" command="distro-theme --choose" />
+    </item>
     <item label="@SAY_POWER@…">
       <action name="Execute" command="distro-power" />
     </item>
