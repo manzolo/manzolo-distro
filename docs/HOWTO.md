@@ -271,9 +271,9 @@ A profile is a directory under `rootfs/profiles/` with:
 
 `make build PROFILE=name` builds it into `out/name/`.
 
-**`shell`** is the base plus the cloud kernel. 382 MB, ready in about 2.4 s.
+**`shell`** is the base plus the cloud kernel. 382 MB, ready in about 2.6 s.
 
-**`desktop`** is the light graphical session. 1.3 GB, about 3.4 s, a quarter
+**`desktop`** is the light graphical session. 1.3 GB, about 4.0 s, a quarter
 of it the browser:
 
 - `linux-image-amd64`, the generic kernel: the cloud kernel has no graphics
@@ -361,7 +361,7 @@ and checks that labwc, or niri, came up in a Wayland session of the user.
 
 **`dms`** is niri, a scrolling Wayland compositor, with DankMaterialShell
 (bar, launcher, notifications, settings), the Ptyxis terminal and Firefox.
-1.7 GB, about 10 s:
+1.7 GB, about 12 s:
 
 - niri and DMS are not in Debian: they come from the DMS project's own
   repositories, added in `rootfs/profiles/dms/apt/`;

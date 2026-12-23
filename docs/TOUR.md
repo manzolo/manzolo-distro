@@ -13,8 +13,8 @@ layout and the shortcuts work.
 ## 1. Build
 
     NO_CACHE=1 make build PROFILE=shell      # 102 s
-    NO_CACHE=1 make build PROFILE=desktop    # 194 s
-    NO_CACHE=1 make build PROFILE=dms        # 202 s
+    NO_CACHE=1 make build PROFILE=desktop    # 183 s
+    NO_CACHE=1 make build PROFILE=dms        # 208 s
 
 | Profile | Kernel | Packages | Root filesystem |
 |---|---|---|---|
@@ -28,18 +28,18 @@ Each build leaves `disk.img` (4 GB, sparse), `vmlinuz` and `initrd.img` in
 ## 2. Measure the boot
 
     make boot-time PROFILE=shell
-    Startup finished in 1.574s (kernel) + 780ms (userspace) = 2.355s
-    OK: 2355 ms, budget 3500 ms
+    Startup finished in 1.623s (kernel) + 950ms (userspace) = 2.573s
+    OK: 2573 ms, budget 3500 ms
 
     make boot-time PROFILE=desktop
-    Startup finished in 1.808s (kernel) + 1.362s (userspace) = 3.171s
-    session ready 3.37 s after the kernel started
-    OK: 3370 ms, budget 4500 ms
+    Startup finished in 1.992s (kernel) + 1.311s (userspace) = 3.304s
+    session ready 4.00 s after the kernel started
+    OK: 4000 ms, budget 4500 ms
 
     make boot-time PROFILE=dms
-    Startup finished in 1.875s (kernel) + 1.348s (userspace) = 3.224s
-    session ready 9.92 s after the kernel started
-    OK: 9920 ms, budget 13000 ms
+    Startup finished in 2.067s (kernel) + 1.762s (userspace) = 3.830s
+    session ready 11.68 s after the kernel started
+    OK: 11680 ms, budget 13000 ms
 
 For `dms` "ready" means the shell's service has started: the wallpaper and
 the bar are on the screen by then, the dock comes out right after.
