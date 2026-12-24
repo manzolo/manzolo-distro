@@ -42,7 +42,7 @@ docker export "$cid" | docker run --rm -i \
 echo "== 2/3 vtoyboot, inside the system"
 log="$out/vtoyboot.log"
 python3 "$here/scripts/serial-run.py" "$log" \
-    'cd /opt/vtoyboot && sudo sh vtoyboot.sh; echo "VTOYBOOT-RC=$?"; cd; sudo rm -rf /opt/vtoyboot; sudo sh /usr/local/sbin/vhd-initrd-check; sync' \
+    'cd /opt/vtoyboot && sudo sh vtoyboot.sh; echo "VTOYBOOT-RC=$?"; sudo sh /usr/local/sbin/vhd-keep-boot; cd; sudo rm -rf /opt/vtoyboot; sudo sh /usr/local/sbin/vhd-initrd-check; sync' \
     -- qemu-system-x86_64 -machine q35,accel=kvm -cpu host -smp 2 -m 1024 \
         -kernel "$out/vmlinuz" -initrd "$out/initrd.img" \
         -append "root=LABEL=distro-root rw console=ttyS0 quiet" \
@@ -56,6 +56,7 @@ if ! grep -a -q '^INITRD-CHECKED' "$log" || grep -a -q '^INITRD-MISSING=' "$log"
     tr -d '\r' < "$log" | grep -a '^INITRD-MISSING=' >&2 || true
     echo "the initramfs lacks tools vtoyboot needs: see $log" >&2; exit 1
 fi
+grep -a -q '^BOOT-KEPT' "$log" || { echo "an update could still change how the disk starts: see $log" >&2; exit 1; }
 echo "initramfs: has what vtoyboot's script calls"
 rm -f "$out/vmlinuz" "$out/initrd.img"
 

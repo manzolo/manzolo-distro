@@ -1,0 +1,1 @@
+# Files *.nft here are read inside the "input" chain of /etc/nftables.conf.

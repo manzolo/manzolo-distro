@@ -9,3 +9,6 @@ for app in it.manzolo.Commander it.manzolo.Notepad; do
     grep -q '^StartupNotify=true' "/usr/share/applications/$app.desktop"
     sed '/^StartupNotify=/d' "/usr/share/applications/$app.desktop" > "/usr/local/share/applications/$app.desktop"
 done
+# The window that asks for a password wakes this one when it is needed: at
+# boot it would only take 0.2 s.
+systemctl disable accounts-daemon.service

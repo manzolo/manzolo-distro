@@ -1,0 +1,75 @@
+#!/bin/sh
+# distro-bluetooth: the devices around, in a terminal of its own: a number
+# connects or disconnects one, "d" and a number forgets it.
+# It is bluetoothctl underneath. blueman does the same in a window, and
+# brings 92 MB: sudo apt install blueman, for who prefers it.
+set -u
+if [ "${1:-}" != --here ]; then
+    exec foot --app-id=distro-bluetooth --title=Bluetooth --window-size-chars=90x22 "$0" --here
+fi
+
+# "MAC state name" a line each; the ones with no name but their address, which
+# are the neighbours' and never what one is looking for, are left out.
+devices() {
+    bluetoothctl devices | sed -n 's/^Device \([0-9A-F:]\{17\}\) \(.*\)$/\1 \2/p' \
+        | while read -r mac name; do
+            [ "$name" != "$(echo "$mac" | tr : -)" ] || continue
+            about=$(bluetoothctl info "$mac")
+            case "$about" in
+                *"Connected: yes"*) state=on ;;
+                *"Paired: yes"*) state=known ;;
+                *) state=new ;;
+            esac
+            echo "$mac $state $name"
+        done
+}
+result() { if [ "$1" = 0 ]; then echo "  @SAY_BT_DONE@"; else echo "  @SAY_BT_FAILED@"; fi; sleep 2; }
+
+case "$(bluetoothctl list)" in *Controller*) ;; *) printf '\n  @SAY_BT_NONE@\n'; sleep 4; exit 1 ;; esac
+bluetoothctl power on > /dev/null
+look=yes
+while :; do
+    if [ -n "$look" ]; then
+        printf '\033[H\033[2J\n  @SAY_BT_LOOKING@\n'
+        bluetoothctl --timeout 8 scan on > /dev/null 2>&1
+    fi
+    look=
+    found=$(devices)
+    printf '\033[H\033[2J\n'
+    if [ -z "$found" ]; then
+        echo "  @SAY_BT_NOBODY@"
+    else
+        n=0
+        echo "$found" | while read -r _ state name; do
+            n=$((n + 1))
+            case $state in on) state="  (@SAY_BT_ON@)" ;; known) state="  (@SAY_BT_KNOWN@)" ;; *) state= ;; esac
+            printf '  %2d  %s%s\n' "$n" "$name" "$state"
+        done
+    fi
+    printf '\n  %s\n  > ' "@SAY_BT_ASK@"
+    read -r answer || exit 0
+    forget=
+    case $answer in
+        '') look=yes; continue ;;
+        q) exit 0 ;;
+        d*) forget=yes; answer=$(echo "${answer#d}" | tr -d ' ') ;;
+    esac
+    case $answer in ''|*[!0-9]*|0*) continue ;; esac
+    line=$(echo "$found" | sed -n "${answer}p")
+    [ -n "$line" ] || continue
+    mac=${line%% *}
+    state=${line#* }; state=${state%% *}
+    if [ -n "$forget" ]; then
+        bluetoothctl remove "$mac" > /dev/null; result $?
+    elif [ "$state" = on ]; then
+        bluetoothctl disconnect "$mac" > /dev/null; result $?
+    elif [ "$state" = known ]; then
+        bluetoothctl connect "$mac" > /dev/null; result $?
+    else
+        printf '\n  @SAY_BT_CODE@\n\n'
+        # trusted: it comes back by itself the next time it is turned on
+        bluetoothctl --agent KeyboardDisplay pair "$mac" \
+            && bluetoothctl trust "$mac" > /dev/null && bluetoothctl connect "$mac" > /dev/null
+        result $?
+    fi
+done

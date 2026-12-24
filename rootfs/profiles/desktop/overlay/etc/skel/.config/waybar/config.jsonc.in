@@ -13,7 +13,7 @@
     "spacing": 0,
     "modules-left": ["custom/programs", "custom/terminal", "custom/files", "custom/browser", "custom/editor"],
     "modules-center": ["wlr/taskbar"],
-    "modules-right": ["network", "pulseaudio", "clock", "custom/power"],
+    "modules-right": ["bluetooth", "network", "pulseaudio", "clock", "custom/power"],
     "custom/programs": {
         "format": " ",
         "on-click": "distro-programs",
@@ -61,6 +61,14 @@
         "tooltip-format-wifi": "{essid}  {signalStrength}%",
         "tooltip-format-disconnected": "@SAY_NO_NETWORK@",
         "on-click": "distro-open distro-wifi distro-wifi"
+    },
+    "bluetooth": {
+        "format": " ",
+        "format-no-controller": "",    // a PC without it shows nothing
+        "tooltip-format": "Bluetooth",
+        "tooltip-format-connected": "{device_enumerate}",
+        "tooltip-format-enumerate-connected": "{device_alias}",
+        "on-click": "distro-open distro-bluetooth distro-bluetooth"
     },
     "pulseaudio": {
         "format": " ",

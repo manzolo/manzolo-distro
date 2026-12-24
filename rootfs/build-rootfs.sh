@@ -23,6 +23,11 @@ if [ "$DISTRO_LANG" != C.UTF-8 ]; then
     [ -z "$again" ] || apt-get install -y --reinstall --no-install-recommends $again
 fi
 
+# Python (it comes with the updates) asks to be started for every .pyc file
+# that is run as a program. Nobody does, and at every boot the service that
+# arranges it held the others for half a second.
+echo 'path-exclude=/usr/lib/binfmt.d/python3*.conf' > /etc/dpkg/dpkg.cfg.d/zz-distro-binfmt
+
 # 1. Extra package repositories: *.sources and their keys (*.asc).
 apt-get install -y --no-install-recommends ca-certificates
 mkdir -p /etc/apt/keyrings
@@ -120,6 +125,8 @@ setupcon --force --save-only
 #    profile, so that /etc/skel is complete.
 if [ -x /tmp/profile/setup.sh ]; then /tmp/profile/setup.sh; fi
 useradd --create-home --shell /bin/bash --groups sudo "$DISTRO_USER"
+# adding a printer by hand is for this group
+if getent group lpadmin >/dev/null; then usermod -a -G lpadmin "$DISTRO_USER"; fi
 # The graphical profiles log in through greetd and distro-greeter, on the
 # first console; the automatic login is greetd's "initial_session", the
 # last part of its file (distro-install takes it away). The serial console
@@ -169,7 +176,28 @@ if [ "$DISTRO_AUTOLOGIN" = yes ]; then
 fi
 
 # 6. Services.
-systemctl enable systemd-resolved.service boot-report.service
+systemctl enable systemd-resolved.service boot-report.service \
+    systemd-timesyncd.service nftables.service
+# The updates come from Debian and nobody else: its security fixes and its
+# point releases. The name of the release is written out: the program asks
+# lsb_release for it, which here knows of no such distro.
+codename=$(sed -n 's/^VERSION_CODENAME=//p' /usr/lib/os-release)
+[ -n "$codename" ] || { echo "no VERSION_CODENAME: which updates?" >&2; exit 1; }
+cat > /etc/apt/apt.conf.d/52distro-updates <<UPDATES_END
+// Written by build-rootfs.sh. What unattended-upgrades puts in by itself:
+// everything else (the author's programs, the shell of dms) waits for
+// "sudo apt upgrade".
+#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Debian,codename=$codename,label=Debian";
+    "origin=Debian,codename=$codename-security,label=Debian-Security";
+};
+UPDATES_END
+# The print server starts when somebody prints (its socket), not at boot.
+if [ -e /usr/lib/systemd/system/cups.service ]; then
+    systemctl disable cups.service
+    systemctl enable cups.socket cups.path
+fi
 systemctl mask systemd-firstboot.service systemd-networkd-wait-online.service
 if [ -x /usr/sbin/NetworkManager ]; then
     # A profile that installs NetworkManager (Wi-Fi and VPN from the panel)

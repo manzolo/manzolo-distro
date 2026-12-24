@@ -1,0 +1,16 @@
+#!/bin/sh
+# distro-shot: a picture of the screen in ~/Pictures, ready to be pasted too.
+#   distro-shot         all of it (Ctrl+Print)
+#   distro-shot area    the part drawn with the mouse (Print; Esc gives up)
+set -eu
+folder=${XDG_PICTURES_DIR:-$HOME/Pictures}
+mkdir -p "$folder"
+file=$folder/Screenshot-$(date +%Y-%m-%d-%H-%M-%S).png
+if [ "${1:-}" = area ]; then
+    area=$(slurp -b '@BG_HEX@80' -c "$(distro-theme --accent)") || exit 0
+    grim -g "$area" "$file"
+else
+    grim "$file"
+fi
+wl-copy --type image/png < "$file"
+notify-send -i "$file" "@SAY_SHOT@" "$file"

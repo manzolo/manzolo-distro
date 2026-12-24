@@ -16,3 +16,13 @@ waybar > "$log" 2>&1 &
 # labwc leaves the pointer near the top left corner, on the first button of a
 # file manager opened with the keyboard, tooltip and all: towards the middle.
 wlrctl pointer move 500 300 &
+# The window that asks for the password when a program needs to administer.
+/usr/libexec/polkit-mate-authentication-agent-1 >/dev/null 2>&1 &
+# Nobody there: after ten minutes the screen is locked, and a minute later
+# turned off; locked before the PC sleeps too. A video being watched counts as
+# somebody. With no password (the live system) there is nothing to lock with.
+case "$(passwd -S 2>/dev/null)" in
+    *" P "*) swayidle -w timeout 600 distro-lock before-sleep distro-lock lock distro-lock \
+        timeout 660 'wlopm --off "*"' resume 'wlopm --on "*"' >/dev/null 2>&1 & ;;
+    *) swayidle -w timeout 660 'wlopm --off "*"' resume 'wlopm --on "*"' >/dev/null 2>&1 & ;;
+esac

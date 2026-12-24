@@ -1,0 +1,15 @@
+#!/bin/sh
+# Run by scripts/vhd.sh after vtoyboot. A disk file started by Ventoy finds
+# its root with an initramfs that vtoyboot prepared, and its GRUB names one
+# kernel: an update that made another initramfs, or took that kernel away,
+# would leave a disk that does not start. Both stay as they are; a newer
+# kernel comes with a newer disk file. Everything else is updated.
+set -eu
+# (dpkg-query also lists names it only heard of: those are not "installed")
+kernels=$(dpkg-query -W -f '${Package} ${db:Status-Status}\n' 'linux-image-*' | sed -n 's/ installed$//p')
+# shellcheck disable=SC2086
+apt-mark hold $kernels > /dev/null
+sed -i 's/^update_initramfs=.*/update_initramfs=no/' /etc/initramfs-tools/update-initramfs.conf
+grep -q '^update_initramfs=no$' /etc/initramfs-tools/update-initramfs.conf
+[ "$(apt-mark showhold | grep -c '^linux-image-')" -ge 2 ]
+echo BOOT-KEPT

@@ -1,0 +1,5 @@
+#!/bin/sh
+# The lock screen: Super+L, the power list, or nobody there for ten minutes.
+# The password of the user opens it. -f: back only when the screen is locked,
+# so that the PC does not sleep, or show anything, before that.
+pgrep -u "$(id -u)" -x swaylock > /dev/null || exec swaylock -f

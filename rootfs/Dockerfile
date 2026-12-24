@@ -31,10 +31,13 @@ RUN apt-get update \
       python3 libglib2.0-bin librsvg2-bin librsvg2-common \
  && rm -rf /var/lib/apt/lists/*
 COPY branding/ /branding/
+COPY profiles/desktop/ /desktop/
 RUN /branding/test-look.sh \
  && /branding/make-look.sh /made \
  && cp -a /made /worn && cp -a /branding/overlay/. /worn/ \
  && /branding/apply-look.sh /worn /branding/overlay \
+ && cp -a /desktop/overlay /filled && LOOK_KEYBOARD=us /branding/apply-look.sh /filled /desktop/overlay \
+ && /desktop/test-bluetooth.sh /filled/usr/local/bin/distro-bluetooth \
  && set -a && . /branding/look.conf && set +a \
  && /branding/test-theme.sh /worn \
  && LOOK_ROOT=/worn xvfb-run -a /greeter/run-tests.sh look \

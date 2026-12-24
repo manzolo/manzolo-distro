@@ -48,3 +48,15 @@ jq
 zsh
 # the full set of small tools in the initramfs too (grep, awk, rm...)
 busybox
+
+# what a system needs to be left alone:
+# the right time from the network: a clock that is off breaks every https
+systemd-timesyncd
+# the firewall, 1.6 MB: our rules are /etc/nftables.conf
+nftables
+# memory in reserve: a compressed swap in RAM, 0.5 MB (/etc/default/zramswap).
+# Not systemd-zram-generator: /tmp waits for its swap, and that was half a
+# second of every boot
+zram-tools
+# Debian's updates put in by themselves, once a day: 25 MB, nearly all Python
+unattended-upgrades

@@ -10,15 +10,15 @@ ISO for BIOS and UEFI.
 **Want to build your own?** Read [docs/HOWTO.md](docs/HOWTO.md): it explains
 every piece and what to change.
 
-## Where it stands (0.7.1, 2026-12-23)
+## Where it stands (0.8.0, 2026-12-24)
 
 Debian 13 (trixie) base, three profiles to choose from at build time:
 
 | Profile | What you get | On disk | Ready after |
 |---|---|---|---|
-| `shell` | a console | 382 MB | about 2.5 s |
-| `desktop` | labwc (Wayland) with a bar, a terminal and Firefox: the light desktop | 1.3 GB | about 3.6 s |
-| `dms` | niri with DankMaterialShell, the Ptyxis terminal and Firefox | 1.7 GB | about 11 s |
+| `shell` | a console | 426 MB | about 2.7 s |
+| `desktop` | labwc (Wayland) with a bar, a terminal and Firefox: the light desktop | 1.6 GB | about 3.9 s |
+| `dms` | niri with DankMaterialShell, the Ptyxis terminal and Firefox | 1.9 GB | about 10 s |
 
 ![The desktop profile](docs/screenshots/desktop-programs.png)
 
@@ -49,7 +49,15 @@ and [Italian](https://github.com/manzolo/manzolo-distro/releases/download/videos
   and a small GTK program, about 1.6 MB), and the author's two-panel file
   manager, [Manzolo Commander](https://github.com/manzolo/manzolo-commander),
   with the wastebasket, USB sticks and a small player for songs and videos
-  in its preview (free formats: ogg, webm, mkv, flac, mp3).
+  in its preview (mp4 and H.264 included).
+- It looks after itself: Debian's security updates go in on their own once a
+  day, the clock follows the network, a firewall lets nobody in
+  (`/etc/nftables.conf` says how to open a door), and a compressed swap in
+  RAM is there when memory runs short.
+- In the graphical profiles printers and scanners of the last ten years are
+  found by themselves, without drivers; Bluetooth is in the bar; the
+  passwords that programs keep open with the one typed at login. `Super+L`
+  locks the screen, `Print` takes a picture of it.
 - One look for everything, from the boot screen to the programs: dark, one
   accent, one font, all of it in
   [one file](rootfs/branding/look.conf). `Super+Space` is the list of the
@@ -114,9 +122,11 @@ run as root.
 
 ## Roadmap
 
-1. Diet: the initrd (17 MB for shell, 35 MB for the others), then services
+1. For every day (0.8.0): next, a program that shows the updates, and what a
+   laptop wants (battery, power profiles, suspend).
+2. Diet: the initrd (17 MB for shell, 35 MB for the others), then services
    one at a time, measuring after each cut.
-2. The installer ("Install to disk" in the live system, or
+3. The installer ("Install to disk" in the live system, or
    `sudo distro-install`; whole disk only): next, keeping other systems on
    the disk, encryption, Secure Boot.
 

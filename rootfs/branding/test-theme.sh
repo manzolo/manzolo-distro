@@ -23,6 +23,9 @@ mkdir -p "$home" "$fakes" "$root/etc/skel/.config/labwc" "$root/etc/skel/.config
 printf '%s\n' '<name>Distro</name>' '<name>Inter Variable</name>' > "$root/etc/skel/.config/labwc/rc.xml"
 echo '"customThemeFile": "/usr/share/distro/dms-theme.json",' > "$root/etc/skel/.config/dms/settings.json"
 printf '%s\n' "active-color \"#$orange\"" "color \"#${orange}80\" \"#$orange\"" 'urgent-color "#123456"' > "$root/etc/skel/.config/niri/config.kdl"
+mkdir -p "$root/etc/skel/.config/mako" "$root/etc/skel/.config/swaylock"
+echo "border-color=#$orange" > "$root/etc/skel/.config/mako/config"
+echo "ring-ver-color=$orange" > "$root/etc/skel/.config/swaylock/config"
 cp -a "$root/etc/skel/.config" "$home/"
 for fake in gsettings sudo pkill; do
     printf '%s\n' '#!/bin/sh' "echo $fake \"\$*\" >> $work/asked" > "$fakes/$fake"
@@ -34,7 +37,7 @@ echo "'Distro-dark'" > "$work/gtk"
 export HOME="$home" GTK_NOW="$work/gtk" PATH="$fakes:$PATH" DISTRO_THEME_SHARE="$root/usr/share/distro" DISTRO_THEME_ROOT="$root"
 unset XDG_CONFIG_HOME
 theme=$root/usr/local/bin/distro-theme
-all() { cat "$1/.config/niri/config.kdl" "$1/.config/labwc/rc.xml" "$1/.config/dms/settings.json" "$1/.config/gtk-4.0/gtk.css" "$1/.config/manzolo-notepad/settings.ini"; }
+all() { cat "$1/.config/niri/config.kdl" "$1/.config/labwc/rc.xml" "$1/.config/dms/settings.json" "$1/.config/gtk-4.0/gtk.css" "$1/.config/manzolo-notepad/settings.ini" "$1/.config/mako/config" "$1/.config/swaylock/config"; }
 count() { grep -o -i -- "$1" | wc -l; }
 before=$(all "$home")
 many=$(echo "$before" | count "$orange")
@@ -45,6 +48,10 @@ same "nothing chosen yet" "orange" "$("$theme" --current)"
 "$theme" --desktop indigo
 same "no orange is left in the home" 0 "$(all "$home" | count "$orange")"
 same "every one became indigo" "$many" "$(all "$home" | count "$indigo")"
+same "the light page of the editor and the dark one" "[colors] selection=#$indigo [colors-dark] selection=#$indigo" \
+    "$(grep -E '^(\[colors|selection=)' "$home/.config/manzolo-notepad/settings.ini" | tr '\n' ' ' | sed 's/ $//')"
+same "the notifications and the lock screen" "border-color=#$indigo ring-ver-color=$indigo" \
+    "$(cat "$home/.config/mako/config" "$home/.config/swaylock/config" | tr '\n' ' ' | sed 's/ $//')"
 same "a colour set by hand stays" 1 "$(all "$home" | count '#123456')"
 same "the windows" "<name>Distro-Indigo</name> <name>Inter Variable</name>" "$(tr '\n' ' ' < "$home/.config/labwc/rc.xml" | sed 's/ $//')"
 same "the shell of dms" '"customThemeFile": "/usr/share/distro/dms-theme-indigo.json",' "$(cat "$home/.config/dms/settings.json")"

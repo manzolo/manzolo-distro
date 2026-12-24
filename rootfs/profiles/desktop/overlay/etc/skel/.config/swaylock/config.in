@@ -1,0 +1,27 @@
+# The lock screen. Filled in from branding/look.conf.
+image=/usr/share/backgrounds/distro/wallpaper.jpg
+scaling=fill
+color=@BG_HEX@
+font=@FONT@
+font-size=20
+indicator-radius=70
+indicator-thickness=6
+# the ring is there from the start: without it the screen looks only empty
+indicator-idle-visible
+show-failed-attempts
+inside-color=@BG_HEX@e0
+inside-clear-color=@BG_HEX@e0
+inside-ver-color=@BG_HEX@e0
+inside-wrong-color=@BG_HEX@e0
+ring-color=@LINE_HEX@
+ring-clear-color=@LINE_HEX@
+ring-ver-color=@ACCENT_HEX@
+ring-wrong-color=@ALERT_HEX@
+key-hl-color=@ACCENT_HEX@
+bs-hl-color=@ALERT_HEX@
+text-color=@FG_HEX@
+text-clear-color=@FG_HEX@
+text-ver-color=@FG_HEX@
+text-wrong-color=@FG_HEX@
+line-uses-inside
+separator-color=00000000

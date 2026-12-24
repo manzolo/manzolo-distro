@@ -24,7 +24,7 @@ tooltip label {
  * indicators are drawn in the colour of the text. #custom-install is on the
  * live ISO only, which adds it to the bar (iso/live-desktop.sh). */
 #custom-programs, #custom-terminal, #custom-files, #custom-browser, #custom-editor, #custom-install,
-#network, #pulseaudio, #custom-power {
+#bluetooth, #network, #pulseaudio, #custom-power {
     min-width: 40px;
     margin: 4px 1px;
     border-radius: @RADIUS@px;
@@ -47,10 +47,14 @@ tooltip label {
 #custom-editor   { background-image: -gtk-icontheme("it.manzolo.Notepad"); }
 #custom-install  { background-image: -gtk-icontheme("distro-install"); }
 
-#network, #pulseaudio, #custom-power {
+#bluetooth, #network, #pulseaudio, #custom-power {
     min-width: 34px;
     background-size: 16px;
 }
+#bluetooth            { background-image: -gtk-icontheme("bluetooth-active-symbolic"); }
+#bluetooth.off,
+#bluetooth.disabled   { background-image: -gtk-icontheme("bluetooth-disabled-symbolic"); }
+#bluetooth.connected  { box-shadow: inset 0 -2px @ACCENT@; }
 #network              { background-image: -gtk-icontheme("network-wired-symbolic"); }
 #network.wifi         { background-image: -gtk-icontheme("network-wireless-signal-good-symbolic"); }
 #network.disconnected { background-image: -gtk-icontheme("network-wired-disconnected-symbolic"); }
@@ -65,7 +69,7 @@ tooltip label {
     box-shadow: 0 0 0 2px @ACCENT@;
 }
 #custom-terminal:hover, #custom-files:hover, #custom-browser:hover,
-#custom-editor:hover, #custom-install:hover, #pulseaudio:hover, #custom-power:hover {
+#custom-editor:hover, #custom-install:hover, #bluetooth:hover, #pulseaudio:hover, #custom-power:hover {
     background-color: @LINE@;
 }
 

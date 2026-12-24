@@ -61,15 +61,50 @@ manzolo-notepad
 manzolo-commander
 gvfs
 udisks2
-# its player for songs and videos in the preview (free formats: ogg,
-# webm, mkv, flac, mp3; mp4/H.264 would need gstreamer1.0-libav too).
-# ~54 MB installed, 22 of them iso-codes
+# its player for songs and videos in the preview, ~54 MB installed, 22 of
+# them iso-codes. libav is for mp4 (H.264, H.265, AAC), and brings the
+# library Firefox plays H.264 with: most videos of the web. 158 MB
 gstreamer1.0-gtk3
 gstreamer1.0-plugins-good
+gstreamer1.0-libav
 
 # lets the bar bring an open program to the front instead of starting another
 # (distro-open)
 wlrctl
+
+# printers and scanners of the last ten years, on the network or on USB, need
+# no driver: CUPS finds them by itself (avahi, ipp-usb) and the print window of
+# every program lists them. 82 MB, 50 of them Ghostscript and its fonts
+cups
+ipp-usb
+avahi-daemon
+libnss-mdns
+# and the window that scans. 93 MB: GTK 4 comes in with it
+simple-scan
+sane-airscan
+
+# Bluetooth, sound included: 8 MB
+bluez
+libspa-0.2-bluetooth
+
+# the passwords that programs keep: opened by the one typed at login, 12 MB
+gnome-keyring
+libpam-gnome-keyring
+
+# what the dms profile has in its shell, here one small program each, 2.3 MB
+# in all: the window that asks for the password of who administers, the
+# notifications, the lock screen, and what locks and turns the screen off
+# when nobody is there (distro-lock, ~/.config/labwc/autostart)
+mate-polkit
+mako-notifier
+libnotify-bin
+swaylock
+swayidle
+wlopm
+# pictures of the screen: Print (distro-shot)
+grim
+slurp
+wl-clipboard
 
 # lets the person at the screen power off and reboot without being root
 polkitd

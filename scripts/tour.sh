@@ -50,7 +50,7 @@ case "$profile" in
         ;;
     desktop)
         picture() { hmp shot "$shots/desktop-$1.png"; echo "saved docs/screenshots/desktop-$1.png"; }
-        TOUR_HOLD=150 boot 5
+        TOUR_HOLD=160 boot 5
         picture first-boot
         hmp type "$DISTRO_KEYBOARD" $'cat /etc/os-release; systemd-analyze\n'; sleep 2
         picture terminal
@@ -71,6 +71,13 @@ case "$profile" in
         hmp type "$DISTRO_KEYBOARD" $'distro-theme orange; exit\n'; sleep 14
         hmp key meta_l-b; sleep 18
         picture browser
+        # A picture of the screen, with the notification that says so, and the
+        # lock screen: with no password Enter opens it.
+        hmp key ctrl-print; sleep 2
+        picture screenshot
+        hmp key meta_l-l; sleep 2
+        picture lock
+        hmp key ret; sleep 2
         # The way out: the power list, then the login window.
         hmp key meta_l-t; sleep 2
         hmp type "$DISTRO_KEYBOARD" $'distro-power\n'; sleep 2

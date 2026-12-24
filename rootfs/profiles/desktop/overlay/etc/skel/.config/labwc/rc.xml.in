@@ -37,6 +37,16 @@
     <keybind key="W-q">
       <action name="Close" />
     </keybind>
+    <keybind key="W-l">
+      <action name="Execute" command="distro-lock" />
+    </keybind>
+    <!-- a picture of a part of the screen, and of all of it -->
+    <keybind key="Print">
+      <action name="Execute" command="distro-shot area" />
+    </keybind>
+    <keybind key="C-Print">
+      <action name="Execute" command="distro-shot" />
+    </keybind>
     <!-- labwc's own keys for these call programs that are not here -->
     <keybind key="W-Return">
       <action name="Execute" command="foot" />

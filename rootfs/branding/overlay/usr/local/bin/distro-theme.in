@@ -46,7 +46,8 @@ recolour() {
 # wear THEME FOLDER: the settings under a home (or /etc/skel).
 wear() {
     recolour "$1" "$2/.config/fuzzel/fuzzel.ini" "$2/.config/foot/foot.ini" "$2/.config/waybar/style.css" \
-        "$2/.config/niri/config.kdl" "$2/.config/gtk-4.0/gtk.css" "$2/.config/manzolo-notepad/settings.ini"
+        "$2/.config/niri/config.kdl" "$2/.config/gtk-4.0/gtk.css" "$2/.config/manzolo-notepad/settings.ini" \
+        "$2/.config/mako/config" "$2/.config/swaylock/config"
     windows=$2/.config/labwc/rc.xml
     [ ! -f "$windows" ] || sed -i --follow-symlinks \
         "s|<name>Distro\(-Indigo\)\{0,1\}</name>|<name>$(field "$1" 4)</name>|" "$windows"
@@ -75,6 +76,7 @@ desktop() {
     # What is running reads its file again. (niri and DMS look at theirs.)
     pkill -HUP -u "$(id -u)" -x labwc || true
     pkill -USR2 -u "$(id -u)" -x waybar || true
+    if pgrep -u "$(id -u)" -x mako > /dev/null; then makoctl reload || true; fi
     # The editor writes its settings when it closes, with the colour it had:
     # once more after that.
     if pgrep -u "$(id -u)" -x manzolo-notepad > /dev/null; then

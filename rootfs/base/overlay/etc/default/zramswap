@@ -1,0 +1,5 @@
+# Memory in reserve: a swap that lives compressed in RAM, as big as half of
+# it. It takes nothing until it is used, and wears no disk.
+ALGO=zstd
+PERCENT=50
+PRIORITY=100

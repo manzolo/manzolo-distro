@@ -45,11 +45,11 @@ manzolo-notepad
 # (org.freedesktop.FileManager1) and has the wastebasket and the USB sticks.
 # Thunar, before it, cost 15 MB more.
 manzolo-commander
-# its player for songs and videos in the preview (free formats: ogg,
-# webm, mkv, flac, mp3; mp4/H.264 would need gstreamer1.0-libav too).
-# 0.9 MB here: the rest of GStreamer is already in
+# its player for songs and videos in the preview: 0.9 MB here, the rest of
+# GStreamer is already in. libav is for mp4 (H.264, H.265, AAC): 67 MB
 gstreamer1.0-gtk3
 gstreamer1.0-plugins-good
+gstreamer1.0-libav
 
 # web browser, and the default for links that programs open (xdg-open;
 # /etc/xdg/mimeapps.list says which one)
@@ -79,6 +79,25 @@ dconf-gsettings-backend
 pipewire
 pipewire-pulse
 wireplumber
+
+# printers and scanners of the last ten years, on the network or on USB, need
+# no driver: CUPS finds them by itself (avahi, ipp-usb) and the print window of
+# every program lists them. 82 MB, 50 of them Ghostscript and its fonts
+cups
+ipp-usb
+avahi-daemon
+libnss-mdns
+# and the window that scans. 42 MB
+simple-scan
+sane-airscan
+
+# Bluetooth, sound included: 8 MB
+bluez
+libspa-0.2-bluetooth
+
+# the passwords that programs keep: opened by the one typed at login, 12 MB
+gnome-keyring
+libpam-gnome-keyring
 
 # lets the person at the screen power off and reboot without being root
 polkitd

@@ -129,6 +129,44 @@ NetworkManager instead: `build-rootfs.sh` removes `20-wired.network`,
 disables systemd-networkd and masks `NetworkManager-wait-online` for the
 same reason. Two managers on one interface fight over it.
 
+## A system that can be left alone
+
+Four small things of the base, in every profile. `--no-install-recommends`
+keeps the image small, and also leaves out, without a word, what a normal
+Debian takes for granted: nothing here had been noticed missing until
+somebody asked what a distro for every day lacks.
+
+- **Updates**: `unattended-upgrades`, 25 MB (Python, nearly all). Once a day
+  it puts in what comes from Debian: security fixes and point releases,
+  Firefox and the kernel included. The author's programs and the shell of
+  `dms` wait for `sudo apt upgrade`. The configuration is written by
+  `build-rootfs.sh` with the name of the release in it: the program would ask
+  `lsb_release`, which is not here. Tried by putting an older package in: it
+  came back to the version of the security archive. Two exceptions: the live
+  system does not update itself (it would fill the RAM), and in the disk file
+  for Ventoy the kernel and the initramfs stay as they are
+  (`vhd/extra/usr/local/sbin/vhd-keep-boot`), or it would not start any more.
+- **The time**: `systemd-timesyncd`, 0.2 MB. The first question often leaves
+  before the network is up: it is asked again after 5 seconds, not 30.
+- **The firewall**: `nftables` and thirty lines, `/etc/nftables.conf`. The PC
+  calls out, nobody calls in, but for ping, the names of the local network
+  (mDNS) and the containers and virtual machines of the PC itself. To open a
+  door, a file of one line in `/etc/nftables.d`. Only our table is replaced
+  or removed: Debian's unit empties all of them when it stops, Docker's
+  included.
+- **Memory in reserve**: `zram-tools`, 0.5 MB: a swap compressed in RAM, as
+  big as half of it.
+
+All of this first cost 0.7 s of every boot, and none of the services was to
+blame when switched off alone. Two things were holding the others, each
+enough by itself: `systemd-zram-generator`, because `/tmp` is mounted after
+the swap, just while the kernel loads its drivers; and `systemd-binfmt`,
+woken up by a file of Python's. Another package for the first, a
+`path-exclude` of dpkg for the second.
+
+The images for real PCs (ISO, disk file) also get the microcode of Intel and
+AMD processors, 23 MB, from `non-free-firmware`.
+
 ## The look, in one file
 
 `rootfs/branding/look.conf` is the identity of the graphical profiles: a
@@ -304,9 +342,9 @@ A profile is a directory under `rootfs/profiles/` with:
 
 `make build PROFILE=name` builds it into `out/name/`.
 
-**`shell`** is the base plus the cloud kernel. 382 MB, ready in about 2.5 s.
+**`shell`** is the base plus the cloud kernel. 426 MB, ready in about 2.7 s.
 
-**`desktop`** is the light graphical session. 1.3 GB, about 3.6 s, a quarter
+**`desktop`** is the light graphical session. 1.6 GB, about 3.9 s, a quarter
 of it the browser:
 
 - `linux-image-amd64`, the generic kernel: the cloud kernel has no graphics
@@ -336,6 +374,27 @@ of it the browser:
 - `wlrctl`, 66 kB, for the launchers of the bar: `distro-open foot foot`
   brings the terminal to the front if it is open and starts it otherwise. A
   launcher that always starts a new copy fills the screen with terminals;
+- `cups`, `avahi` and `ipp-usb`, 82 MB, for printers that need no driver
+  (AirPrint, IPP Everywhere: nearly all those of the last ten years): they are
+  in the print window of every program with nothing to set up. The server
+  starts when somebody prints, not at boot. `simple-scan` with `sane-airscan`
+  does the same for scanners: 93 MB, GTK 4 being most of it. For an old
+  printer: `sudo apt install system-config-printer` and its driver;
+- `bluez`, 8 MB, and `distro-bluetooth`, a list in a terminal like that of the
+  Wi-Fi: a number connects, pairs or disconnects. The icon is in the bar only
+  if the PC has Bluetooth. (blueman, the usual window, brings 92 MB.);
+- `gstreamer1.0-libav`, 158 MB: mp4 in the preview of the file manager, and
+  the library Firefox plays H.264 with, which is most of the videos of the
+  web;
+- `gnome-keyring`, 12 MB: where programs keep passwords, opened by the one
+  typed at login. With the automatic login nobody types one, and the first
+  program that needs it asks;
+- `mate-polkit`, `mako`, `swaylock`, `swayidle`, `wlopm`, `grim`, `slurp`,
+  `wl-clipboard`, 2.3 MB in all, for what DMS has inside: the window that
+  asks for the password of who administers, the notifications, the lock
+  screen (`Super+L`, and by itself after ten minutes; not where there is no
+  password, as in the live system), the pictures of the screen (`Print` a
+  part of it, `Ctrl+Print` all, in `~/Pictures` and ready to be pasted);
 - `xdg-utils`, which opens a link with the browser, and `brightnessctl`,
   46 kB, for the brightness keys of a laptop.
 
@@ -353,8 +412,8 @@ the bar have no words, only the icon of their program, and the name under
 the pointer; the middle button opens another terminal or another browser. Of
 the open windows only the one in use says its name: with every name written,
 the fifth window pushed the clock and the power button off the screen.
-The power button opens a list (`distro-power`: power off, restart, log out;
-Esc closes it), so that a stray click turns nothing off.
+The power button opens a list (`distro-power`: power off, restart, log out,
+lock; Esc closes it), so that a stray click turns nothing off.
 Both profiles have `polkitd`: without it only root may power off, and the
 first try on a real PC ended with typing `shutdown` in a terminal.
 
@@ -394,7 +453,7 @@ and checks that labwc, or niri, came up in a Wayland session of the user.
 
 **`dms`** is niri, a scrolling Wayland compositor, with DankMaterialShell
 (bar, launcher, notifications, settings), the Ptyxis terminal and Firefox.
-1.7 GB, about 11 s:
+1.9 GB, about 10 s:
 
 - niri and DMS are not in Debian: they come from the DMS project's own
   repositories, added in `rootfs/profiles/dms/apt/`;
@@ -516,7 +575,8 @@ busybox away: `INITRD-MISSING=awk`, `rm`).
 Checked here: vtoyboot ends with success, the initramfs has those tools, and
 the finished file boots to the desktop in a UEFI virtual machine, `dms`
 included (with 3D). The `desktop` file then booted on a real PC. After a kernel update inside the system,
-vtoyboot has to run again: easier to rebuild the file.
+vtoyboot has to run again: easier to rebuild the file, and so the updates of
+the kernel are held there.
 
 The disk file also gets the firmware of the graphics cards (AMD, Intel,
 NVIDIA, from Debian's `non-free-firmware`): without it a real PC falls back
@@ -589,8 +649,8 @@ stays with you.
 with BIOS and with UEFI (OVMF), and wants three answers on the serial line:
 root on `overlay`, the system `running` (no failed unit), sudo working. An
 ISO cut in half fails it. It was also booted by hand as a USB stick under
-UEFI. Sizes at 0.7.1: shell 383 MB (most of it firmware), desktop 731 MB,
-dms 871 MB; the shell one is up in 5.7 s.
+UEFI. Sizes at 0.8.0: shell 424 MB (most of it firmware), desktop 873 MB,
+dms 974 MB; the shell one is up in 5.7 s.
 
 The GRUB of the ISO is not signed: Secure Boot must be off (Ventoy has its
 own way around that).
@@ -800,6 +860,10 @@ The tour writes into the disk image: build it again afterwards.
   the second terminal came up over it, hiding all of it but a line. It now
   waits for the line of waybar's log that says the bar is there.
 
+- Debian's `nftables.service` empties every table when it stops, those of
+  Docker and libvirt too: a drop-in removes ours only.
+- systemd-resolved and avahi both answer for the names of the local network:
+  one of the two has to be told not to (`resolved.conf.d/avahi.conf`).
 - `wpasupplicant` is only recommended by `network-manager`: installed with
   `--no-install-recommends`, the panel of `dms` was there and could not join
   any Wi-Fi network. Two radios made by the kernel (`mac80211_hwsim`), one

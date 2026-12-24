@@ -1,0 +1,18 @@
+# The notifications. Filled in from branding/look.conf.
+font=@FONT@ @FONT_SIZE@
+anchor=bottom-right
+width=360
+padding=12
+margin=8
+background-color=@BG_ALT@
+text-color=@FG@
+border-color=@ACCENT@
+border-size=1
+border-radius=@RADIUS@
+progress-color=over @ACCENT@
+default-timeout=6000
+
+# something went wrong: it stays until it is clicked
+[urgency=critical]
+border-color=@ALERT@
+default-timeout=0
