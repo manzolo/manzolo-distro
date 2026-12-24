@@ -52,9 +52,9 @@ busybox
 # what a system needs to be left alone:
 # the right time from the network: a clock that is off breaks every https
 systemd-timesyncd
-# the firewall, 1.6 MB: our rules are /etc/nftables.conf
+# the firewall, 1.6 MB: our rules are /usr/share/distro/nftables.conf
 nftables
-# memory in reserve: a compressed swap in RAM, 0.5 MB (/etc/default/zramswap).
+# memory in reserve: a compressed swap in RAM, 0.5 MB (base/settings/etc/default/zramswap).
 # Not systemd-zram-generator: /tmp waits for its swap, and that was half a
 # second of every boot
 zram-tools

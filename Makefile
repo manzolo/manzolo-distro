@@ -43,7 +43,10 @@ iso: ## Make out/$(PROFILE)/iso/*.iso: PROFILE as a live ISO for BIOS and UEFI (
 install-test: ## Install the ISO of PROFILE on an empty disk in QEMU, then boot that disk (BIOS, UEFI)
 	@scripts/install-test.sh out/$(PROFILE)/iso/*-$(PROFILE)-$(file < VERSION).iso
 
+package: ## Make out/packages/*.deb: our own files, one package per profile, for an APT repository
+	@scripts/package.sh
+
 clean: ## Remove out/
 	rm -rf out
 
-.PHONY: help build run boot-time screenshot tour sheet vm vm-screenshot vm-rm vhd iso install-test clean
+.PHONY: help build run boot-time screenshot tour sheet vm vm-screenshot vm-rm vhd iso install-test package clean

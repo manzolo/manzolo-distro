@@ -1,0 +1,82 @@
+SE QUALCOSA NON VA
+
+Questa guida è anche sulla chiavetta (o sul DVD) da cui hai installato:
+tienila da parte. Si apre con «Se qualcosa non va» nell'elenco dei programmi,
+o scrivendo «distro-help» in un terminale.
+
+
+1. IL PC SI ACCENDE, MA IL SISTEMA NON PARTE DOPO UN AGGIORNAMENTO
+
+   Il kernel di prima è ancora lì.
+   - Accendi, e nel menu iniziale premi subito la freccia giù (il menu
+     aspetta 2 secondi).
+   - Scegli «Advanced options», poi la riga col numero più basso, senza
+     «recovery mode».
+   Se così parte, puoi lavorare; l'aggiornamento dopo di solito sistema.
+
+
+2. NON PARTE IN NESSUN MODO: LA RIPARAZIONE DALLA CHIAVETTA
+
+   - Accendi dalla chiavetta e scegli la prima voce del menu.
+   - Collega la rete, se puoi.
+   - Apri un terminale e scrivi:
+
+         sudo distro-install --repair
+
+   Controlla il disco, finisce gli aggiornamenti rimasti a metà, riscrive
+   l'avvio e il menu. I tuoi file e i tuoi programmi non li tocca.
+   Con più dischi installati chiede quale:
+
+         sudo distro-install --repair --disk /dev/sda
+
+
+3. PRIMA DI TUTTO, SALVARE I FILE
+
+   Dalla chiavetta, con il disco del PC e un disco USB collegati, in un
+   terminale:
+
+         lsblk -o NAME,SIZE,LABEL
+         sudo mkdir -p /mnt/pc /mnt/usb
+         sudo mount -o ro /dev/sda3 /mnt/pc
+         sudo mount /dev/sdb1 /mnt/usb
+         sudo cp -r --no-preserve=all /mnt/pc/home /mnt/usb/copia-home
+         sudo umount /mnt/usb /mnt/pc
+
+   Al posto di sda3 metti la riga con l'etichetta distro-root, al posto di
+   sdb1 quella del disco USB. «ro» vuol dire che dal PC si legge soltanto.
+
+
+4. HO DIMENTICATO LA PASSWORD
+
+   - Accendi, freccia giù, «Advanced options», «recovery mode».
+   - Premi Invio quando lo chiede, e scrivi (col tuo nome utente):
+
+         passwd manzolo
+         systemctl reboot
+
+   Lo può fare chiunque abbia il PC davanti: il disco non è cifrato.
+
+
+5. UN AGGIORNAMENTO SI È FERMATO A METÀ
+
+         sudo dpkg --configure -a
+         sudo apt --fix-broken install
+
+
+6. IL DISCO È PIENO
+
+         df -h /
+         sudo apt clean
+         sudo apt autoremove
+         sudo journalctl --vacuum-size=50M
+
+
+7. CHIEDERE AIUTO
+
+   Queste tre risposte dicono quasi tutto:
+
+         cat /etc/os-release
+         systemctl --failed
+         journalctl -b -p err --no-pager
+
+   https://github.com/manzolo/manzolo-distro/issues

@@ -19,6 +19,15 @@ in `shell`) copies it to a disk of the PC: the WHOLE disk is erased, after
 you confirm. It asks for a name and a password, and the installed system
 starts on BIOS and UEFI (Secure Boot off) and asks for that password.
 
+**Keep the stick.** If an installed system does not start any more, start
+from the stick and run `sudo distro-install --repair`. The guide is in the
+list of the programs, "When something is wrong" (`distro-help`).
+
+**Already installed 0.8.0?** Nothing to install again: get the package of
+your profile once (`shell`, `desktop` or `dms`), then `apt upgrade` does it.
+
+    sudo apt update && sudo apt install manzolo-distro-desktop
+
 **No password.** The live user (`manzolo`) logs in by itself and `sudo`
 does not ask: a password inside a published ISO would be known to everyone.
 

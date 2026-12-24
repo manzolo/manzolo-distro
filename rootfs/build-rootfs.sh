@@ -1,8 +1,8 @@
 #!/bin/sh
 # Runs inside the Docker build: turns debian:trixie-slim into the root
 # filesystem of the distro. Inputs: /tmp/base, /tmp/profile, /tmp/branding,
-# /tmp/made (the GTK theme and the pictures, made by the "look" stage of the
-# Dockerfile) and the DISTRO_* variables.
+# /tmp/package (our files, made into a package by package/build-package.sh)
+# and the DISTRO_* variables.
 set -eu
 export DEBIAN_FRONTEND=noninteractive
 
@@ -48,41 +48,14 @@ apt-get install -y --no-install-recommends \
 if dpkg -s firefox-esr >/dev/null 2>&1 && apt-cache show "firefox-esr-l10n-$lang" >/dev/null 2>&1; then
     apt-get install -y --no-install-recommends "firefox-esr-l10n-$lang"
 fi
+
+# 3. Our files: the package, then the few that belong to another package
+#    and are only a choice made here (base/settings).
+apt-get install -y --no-install-recommends /tmp/package/*.deb
+cp -a /tmp/base/settings/. /
 apt-get clean
 rm -rf /var/lib/apt/lists/*
-
-# 3. Our files: first the base ones, then what every graphical profile
-#    shares (branding/overlay), then the profile's (which may override).
-cp -a /tmp/base/overlay/. /
-if [ -e /tmp/profile/GRAPHICAL ]; then cp -a /tmp/branding/overlay/. /; fi
-if [ -d /tmp/profile/overlay ]; then cp -a /tmp/profile/overlay/. /; fi
-chmod 755 /usr/local/sbin/boot-report
 if [ -e /tmp/profile/GRAPHICAL ]; then
-    install -D -m 644 /tmp/branding/wallpaper.jpg /usr/share/backgrounds/distro/wallpaper.jpg
-    # The logo of the distro (LOGO= in os-release): the shell's launcher shows it
-    # (GTK finds the icons in a list, made when the packages were installed).
-    install -D -m 644 /tmp/branding/icon.png /usr/share/icons/hicolor/128x128/apps/distro-logo.png
-    # The look (branding/look.conf): the GTK theme and the pictures, then
-    # every template (NAME.in) of the two overlays filled in with its
-    # colours, its fonts, the words of the language and the layout of the
-    # keyboard (@KEYBOARD@); the defaults of the GTK programs are in a
-    # schema, compiled here.
-    cp -a /tmp/made/. /
-    LOOK_KEYBOARD="$DISTRO_KEYBOARD" \
-        /tmp/branding/apply-look.sh / /tmp/branding/overlay /tmp/profile/overlay
-    # The second theme (distro-theme): the few files that a program finds by
-    # the name of the theme, filled in with the other accent.
-    LOOK_THEME=indigo LOOK_KEYBOARD="$DISTRO_KEYBOARD" \
-        /tmp/branding/apply-look.sh /tmp/indigo /tmp/branding/overlay /tmp/profile/overlay
-    if [ -d /tmp/indigo/usr/share/themes/Distro/labwc ]; then
-        cp -a /tmp/indigo/usr/share/themes/Distro/labwc /usr/share/themes/Distro-Indigo/
-    fi
-    if [ -e /tmp/indigo/usr/share/distro/dms-theme.json ]; then
-        cp -a /tmp/indigo/usr/share/distro/dms-theme.json /usr/share/distro/dms-theme-indigo.json
-    fi
-    rm -rf /tmp/indigo
-    # after the templates: some of them are icons
-    gtk-update-icon-cache -q -f /usr/share/icons/hicolor
     [ -e /usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml ] \
         || { echo "no gsettings-desktop-schemas: the look of the GTK programs has nowhere to go" >&2; exit 1; }
     /usr/lib/*-linux-gnu/glib-2.0/glib-compile-schemas --strict /usr/share/glib-2.0/schemas
@@ -133,8 +106,6 @@ if getent group lpadmin >/dev/null; then usermod -a -G lpadmin "$DISTRO_USER"; f
 # stays a text login.
 autologin_units="getty@tty1 serial-getty@ttyS0"
 if [ -e /tmp/profile/GRAPHICAL ]; then
-    install -m 755 /tmp/greeter/distro-greeter /usr/local/sbin/distro-greeter
-    install -m 755 /tmp/greeter/distro-greeter-session /usr/local/sbin/distro-greeter-session
     # cage opens the screen and the input devices through logind; the groups
     # are there for a machine where that is not enough.
     usermod -a -G video,render,input _greetd
@@ -178,21 +149,6 @@ fi
 # 6. Services.
 systemctl enable systemd-resolved.service boot-report.service \
     systemd-timesyncd.service nftables.service
-# The updates come from Debian and nobody else: its security fixes and its
-# point releases. The name of the release is written out: the program asks
-# lsb_release for it, which here knows of no such distro.
-codename=$(sed -n 's/^VERSION_CODENAME=//p' /usr/lib/os-release)
-[ -n "$codename" ] || { echo "no VERSION_CODENAME: which updates?" >&2; exit 1; }
-cat > /etc/apt/apt.conf.d/52distro-updates <<UPDATES_END
-// Written by build-rootfs.sh. What unattended-upgrades puts in by itself:
-// everything else (the author's programs, the shell of dms) waits for
-// "sudo apt upgrade".
-#clear Unattended-Upgrade::Origins-Pattern;
-Unattended-Upgrade::Origins-Pattern {
-    "origin=Debian,codename=$codename,label=Debian";
-    "origin=Debian,codename=$codename-security,label=Debian-Security";
-};
-UPDATES_END
 # The print server starts when somebody prints (its socket), not at boot.
 if [ -e /usr/lib/systemd/system/cups.service ]; then
     systemctl disable cups.service
@@ -214,8 +170,6 @@ fi
 #    logo and a spinner, Esc for the messages. The kernel line asks for it
 #    with "splash"; the initramfs is made again so that it starts there.
 if [ -x /usr/sbin/plymouthd ]; then
-    # The theme is there already, from step 3; only the logo is missing.
-    install -m 644 /tmp/branding/icon.png /usr/share/plymouth/themes/manzolo/logo.png
     plymouth-set-default-theme manzolo
     update-initramfs -u
 fi

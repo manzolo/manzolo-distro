@@ -10,7 +10,7 @@ ISO for BIOS and UEFI.
 **Want to build your own?** Read [docs/HOWTO.md](docs/HOWTO.md): it explains
 every piece and what to change.
 
-## Where it stands (0.8.0, 2026-12-24)
+## Where it stands (0.9.0, 2026-12-24)
 
 Debian 13 (trixie) base, three profiles to choose from at build time:
 
@@ -52,8 +52,14 @@ and [Italian](https://github.com/manzolo/manzolo-distro/releases/download/videos
   in its preview (mp4 and H.264 included).
 - It looks after itself: Debian's security updates go in on their own once a
   day, the clock follows the network, a firewall lets nobody in
-  (`/etc/nftables.conf` says how to open a door), and a compressed swap in
+  (a line in `/etc/nftables.d` opens a door), and a compressed swap in
   RAM is there when memory runs short.
+- It lasts: what is ours comes as a package, so a fix reaches the systems
+  already installed with `sudo apt upgrade`; a new kernel keeps the menu,
+  the name and the boot screen, and leaves the old one to fall back on.
+- When something is wrong: a [guide](rootfs/base/overlay/usr/share/distro/help.en.txt)
+  on the system and on the stick (`distro-help`), a recovery mode that
+  works, and `sudo distro-install --repair` from the stick.
 - In the graphical profiles printers and scanners of the last ten years are
   found by themselves, without drivers; Bluetooth is in the bar; the
   passwords that programs keep open with the one typed at login. `Super+L`
@@ -84,7 +90,8 @@ and [Italian](https://github.com/manzolo/manzolo-distro/releases/download/videos
     make vm-rm           # remove that VM
     make vhd             # a disk file that Ventoy boots on a real PC (UEFI)
     make iso             # a live ISO: BIOS and UEFI, DVD, USB stick or Ventoy
-    make install-test    # install the ISO on a disk in QEMU, boot it (BIOS, UEFI)
+    make install-test    # install the ISO in QEMU, update it, break it, repair it
+    make package         # our own files as .deb, for an APT repository
 
 Add `PROFILE=desktop` or `PROFILE=dms` to any of them.
 
@@ -101,12 +108,15 @@ run as root.
     rootfs/build-rootfs.sh       what happens inside the build, in order
     rootfs/base/packages.list    the packages every profile gets
     rootfs/base/overlay/         our files, copied over the root filesystem
+    rootfs/base/settings/        the few files that belong to other packages
+    rootfs/package/              how all of our files become one .deb
     rootfs/base/apt/             extra package repositories and their keys
     rootfs/branding/             the look (look.conf), the words of the bar and
                                  menus, the wallpaper, the logo, and the
                                  scripts that turn them into themes
     rootfs/profiles/<name>/      packages.list, BOOT_BUDGET_MS, and optionally
-                                 overlay/, apt/, setup.sh and marker files
+                                 overlay/, apt/, setup.sh, package.sh and
+                                 marker files
     scripts/build.sh             docker build, export, pack
     scripts/pack.sh              runs in the container: tar stream -> disk.img
     scripts/qemu.sh              boots the image (direct kernel boot)
@@ -122,7 +132,8 @@ run as root.
 
 ## Roadmap
 
-1. For every day (0.8.0): next, a program that shows the updates, and what a
+1. 1.0, when it has been tried on real PCs: installing, Wi-Fi, suspend,
+   Bluetooth, printing, scanning. Then a program that shows the updates, and what a
    laptop wants (battery, power profiles, suspend).
 2. Diet: the initrd (17 MB for shell, 35 MB for the others), then services
    one at a time, measuring after each cut.

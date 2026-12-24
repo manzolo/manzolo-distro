@@ -1,6 +1,7 @@
 #!/bin/sh
-# Runs before the user is created (build-rootfs.sh, step 5).
+# Runs while the package is made (rootfs/package/build-package.sh), on its files.
 set -eu
+root=$1
 # The weather in the panel is that of the city of the time zone: left to
 # itself, DMS gives everybody New York's. (Another one: Settings, Weather.)
 # zone.tab has the place of each zone as +DDMM+DDDMM or +DDMMSS+DDDMMSS.
@@ -17,9 +18,9 @@ edit() {    # edit FILE JQ-FILTER
     jq --arg city "$city" --arg place "$place" "$2" "$1" > "$1.new" && mv "$1.new" "$1"
 }
 if [ -n "$place" ]; then
-    edit /etc/skel/.local/state/dms/session.json '.weatherLocation = $city | .weatherCoordinates = $place'
+    edit "$root"/etc/skel/.local/state/dms/session.json '.weatherLocation = $city | .weatherCoordinates = $place'
     echo "weather: $city, $place"
 else    # a zone that is no place (UTC)
-    edit /etc/skel/.config/dms/settings.json '.weatherEnabled = false'
+    edit "$root"/etc/skel/.config/dms/settings.json '.weatherEnabled = false'
     echo "weather: off, $DISTRO_TIMEZONE is no city"
 fi

@@ -1,0 +1,5 @@
+#!/bin/sh
+# The colours of the menu, after Debian's blue (05_debian_theme): a text
+# screen has sixteen, and brown is its orange.
+echo 'set menu_color_normal=light-gray/black'
+echo 'set menu_color_highlight=white/brown'

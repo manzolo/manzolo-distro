@@ -1,0 +1,15 @@
+#!/bin/sh
+# The last thing scripts/vhd.sh runs in the disk it makes: the password
+# chosen in distro.local.conf, if any (then sudo asks for it), and the tools
+# of the construction go away, that hash with them.
+set -eu
+hash=/opt/vtoyboot/password-hash
+if [ -e "$hash" ]; then
+    user=$(awk -F: '$3 == 1000 { print $1 }' /etc/passwd)
+    printf '%s:%s\n' "$user" "$(cat "$hash")" | chpasswd -e
+    rm -f /etc/sudoers.d/distro-user
+    echo VHD-PASSWORD=set
+else
+    echo VHD-PASSWORD=
+fi
+rm -rf /opt/vtoyboot

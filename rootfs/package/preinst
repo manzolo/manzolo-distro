@@ -1,0 +1,24 @@
+#!/bin/sh
+# /etc/os-release belongs to Debian's base-files, and each point release
+# would put Debian's name back: its copy goes aside, once. (Not renamed:
+# there must be one at every moment, base-files is essential.)
+set -e
+case "$1" in
+    install|upgrade)
+        dpkg-divert --package @NAME@ --add --no-rename \
+            --divert /etc/os-release.debian /etc/os-release > /dev/null
+        [ -e /etc/os-release.debian ] || ln -s ../usr/lib/os-release /etc/os-release.debian
+        ;;
+esac
+if [ "$1" = install ] && [ -z "$2" ]; then
+    # A system installed with 0.8.0 or before has our files without the
+    # package. Those nobody changed make room for the new ones without a
+    # question; the others are asked about, as for any package.
+    while read -r sum file; do
+        if [ -f "$file" ] && [ "$(md5sum < "$file" | cut -d' ' -f1)" = "$sum" ]; then rm -f "$file"; fi
+    done <<END
+181feab34e37e242fc396582775bb301 /etc/apt/apt.conf.d/52distro-updates
+e737b0f49a9cce5fa7aa40ac905225b4 /etc/nftables.d/README
+0860ada59e32b1eb21412633e29a0f03 /etc/systemd/system/nftables.service.d/ours-only.conf
+END
+fi

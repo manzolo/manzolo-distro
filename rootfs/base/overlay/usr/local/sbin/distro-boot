@@ -1,0 +1,53 @@
+#!/bin/sh
+# distro-boot: writes again how this installed system starts, the GRUB of
+# UEFI and the one of BIOS on its disk, then the menu.
+#
+#   distro-boot              on the system it runs in
+#   distro-boot --entry      also a boot entry in the firmware (UEFI)
+#
+# Run by distro-install (inside the new system), by "distro-install --repair"
+# and by the package of the distro when Debian publishes a new GRUB, which
+# by itself would stay in /usr and never reach the disk. The loader this PC
+# is using must work; the other one failing is only a warning.
+set -eu
+say() { echo "distro-boot: $*"; }
+die() { echo "distro-boot: $*" >&2; exit 1; }
+entry=""
+[ "${1:-}" != --entry ] || entry=1
+
+[ "$(id -u)" = 0 ] || die "run it as root: sudo distro-boot"
+command -v grub-install > /dev/null || die "no GRUB here: this system starts in a way of its own"
+root=$(findmnt -n -o SOURCE /)
+[ -b "$root" ] || die "/ is not on a disk ($root): this is not an installed system"
+findmnt -n /boot/efi > /dev/null || die "/boot/efi is not mounted"
+disk=/dev/$(lsblk -n -o PKNAME "$root" | head -n 1)
+[ -b "$disk" ] && [ "$disk" != /dev/ ] || die "no disk found under $root"
+sector=$(lsblk -d -n -o LOG-SEC "$disk" | tr -d ' ')
+uefi=""
+[ ! -d /sys/firmware/efi ] || uefi=1
+id=$(. /etc/os-release && echo "${ID:-linux}")
+
+# --removable: the path every UEFI firmware looks at, with no boot entry.
+if ! grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --no-nvram; then
+    [ -z "$uefi" ] || die "the UEFI boot loader could not be written on $disk"
+    say "warning: no UEFI boot loader: $disk will start in BIOS mode only"
+fi
+# Some firmware only follows its own entries: the folder with our name is
+# kept in step too, and the entry is made when asked.
+if [ -n "$uefi" ] && [ -n "$entry" ]; then
+    grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id="$id" \
+        || say "warning: no boot entry written in the firmware: choose the disk in its boot menu"
+elif [ -d "/boot/efi/EFI/$id" ]; then
+    grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id="$id" --no-nvram \
+        || say "warning: the boot loader in EFI/$id is the old one"
+fi
+if [ "$sector" = 512 ]; then
+    if ! grub-install --target=i386-pc "$disk"; then
+        [ -n "$uefi" ] || die "the BIOS boot loader could not be written on $disk"
+        say "warning: no BIOS boot loader: $disk will start in UEFI mode only"
+    fi
+else
+    [ -n "$uefi" ] || die "$disk has $sector-byte sectors: it cannot start in BIOS mode"
+    say "warning: $disk has $sector-byte sectors: it will start in UEFI mode only"
+fi
+update-grub

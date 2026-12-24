@@ -112,7 +112,7 @@ connects to your terminal.
 
 ## Our own files (the overlay)
 
-Everything under `rootfs/base/overlay/` is copied over the root filesystem:
+Everything under `rootfs/base/overlay/` ends up on the root filesystem:
 
 - `etc/systemd/network/20-wired.network`: DHCP on wired interfaces;
 - `boot-report.service` and `usr/local/sbin/boot-report`: the boot measure,
@@ -129,6 +129,31 @@ NetworkManager instead: `build-rootfs.sh` removes `20-wired.network`,
 disables systemd-networkd and masks `NetworkManager-wait-online` for the
 same reason. Two managers on one interface fight over it.
 
+### Our own files are a package
+
+A distro made by copying files is finished the day it is installed: a
+mistake in the login window stays there for ever. So `rootfs/package/`
+turns all of it (the overlays, the look filled in, the login window, the
+extra repositories and their keys, the name of the system) into
+`<id>-distro-<profile>.deb`. The image installs it like any other package,
+and `make package` leaves the three in `out/packages/`, for the APT
+repository: `sudo apt upgrade` brings a new version everywhere.
+
+- `/etc` files are conffiles: dpkg asks before replacing one that somebody
+  changed. Not those of new users (`/etc/skel`), nor those `distro-theme`
+  writes; the theme chosen is worn again after an update.
+- What is already in somebody's home stays as it is.
+- The packages of the lists are *recommended*: a new one comes with the
+  update, one taken away does not take the rest with it.
+- `/etc/os-release` belongs to Debian's `base-files`, whose next update
+  would have put Debian's name back: the package diverts it.
+- `rootfs/base/settings/` has the files that belong to other packages: they
+  are written once, in the image, and are not updated.
+- `apt` runs these scripts without `/usr/local/sbin` in the PATH: whole paths.
+
+**If you change what is in here, change `DISTRO_ID` too**, or the author's
+package, newer than yours, replaces it at the first `apt upgrade`.
+
 ## A system that can be left alone
 
 Four small things of the base, in every profile. `--no-install-recommends`
@@ -140,7 +165,7 @@ somebody asked what a distro for every day lacks.
   it puts in what comes from Debian: security fixes and point releases,
   Firefox and the kernel included. The author's programs and the shell of
   `dms` wait for `sudo apt upgrade`. The configuration is written by
-  `build-rootfs.sh` with the name of the release in it: the program would ask
+  `package/build-package.sh` with the name of the release in it: the program would ask
   `lsb_release`, which is not here. Tried by putting an older package in: it
   came back to the version of the security archive. Two exceptions: the live
   system does not update itself (it would fill the RAM), and in the disk file
@@ -148,7 +173,7 @@ somebody asked what a distro for every day lacks.
   (`vhd/extra/usr/local/sbin/vhd-keep-boot`), or it would not start any more.
 - **The time**: `systemd-timesyncd`, 0.2 MB. The first question often leaves
   before the network is up: it is asked again after 5 seconds, not 30.
-- **The firewall**: `nftables` and thirty lines, `/etc/nftables.conf`. The PC
+- **The firewall**: `nftables` and thirty lines, `/usr/share/distro/nftables.conf`. The PC
   calls out, nobody calls in, but for ping, the names of the local network
   (mDNS) and the containers and virtual machines of the PC itself. To open a
   door, a file of one line in `/etc/nftables.d`. Only our table is replaced
@@ -216,7 +241,7 @@ How it gets around:
   `xdg-desktop-portal-gtk` does not know it. With `accent-color` set to
   orange the switches of Ptyxis stayed blue. Whether to be dark they ask the
   portal too: `dms` has one, `desktop` says it in a variable
-  (`/etc/environment`), because the portal would take 21 MB of memory from
+  (`/usr/lib/environment.d/60-distro.conf`), because the portal would take 21 MB of memory from
   the start for programs that are not there;
 - the `look` stage of the Dockerfile tests all this before an image is made:
   the generators against known inputs and against wrong ones, then the login
@@ -593,6 +618,12 @@ still loading its firmware: there was only the boot frame buffer, with no
 render node, and niri needs one. So `distro-session` now waits for
 `/dev/dri/renderD*` (up to 15 s) and tries a second time if niri fails anyway.
 
+A password set in `distro.local.conf` goes into the disk file last
+(`vhd-finish`): vtoyboot runs inside the system and needs a `sudo` that does
+not ask. Without one, `sudo` there never asks: "Password" in the list of the
+programs (`distro-password`) sets it. The kernel stays the one of the day the
+file was made: for a newer one, make the file again.
+
 The disk file also enables Debian's `contrib` and `non-free`, where NVIDIA's
 own driver is (`nvidia-driver`). After installing it, vtoyboot's check is
 worth a run: `sudo sh /usr/local/sbin/vhd-initrd-check`.
@@ -602,7 +633,7 @@ loading resource handles ... os error 95"): Debian's NVIDIA driver leaves kernel
 mode setting off, which Wayland needs. `options nvidia-drm modeset=1 fbdev=1`
 in `/etc/modprobe.d/` fixes it; `nvidia-manager` writes it on Debian.
 
-`/etc/os-release` keeps the Debian `VERSION_CODENAME` (`pack.sh` copies it):
+`/etc/os-release` keeps the Debian `VERSION_CODENAME` (`build-package.sh` copies it):
 without it Docker's installer wrote an apt source with an empty suite, and
 every `apt update` failed after that.
 
@@ -679,20 +710,23 @@ minute:
 - the system copied from `live/filesystem.squashfs` with `rsync`: the system
   as the ISO has it, not what was changed in the live session;
 - the kernel and initramfs from the medium into `/boot`, with the `/vmlinuz`
-  and `/initrd.img` links that Debian moves at every kernel update, so the
-  GRUB menu, written once, keeps booting the newest one;
+  and `/initrd.img` links;
 - `fstab` by UUID, the name of the PC, an empty `machine-id` (systemd makes
   a new one at the first boot), the password, the end of password-less sudo
   and of the automatic login;
 - GRUB twice: for UEFI in the path every firmware looks at
   (`EFI/BOOT/BOOTX64.EFI`, `--removable`), plus a boot entry in the firmware
-  when the live system started in UEFI mode; and for BIOS on the disk. The
-  loader of the mode the PC is using must work; the other one failing is a
-  warning (a disk with 4096-byte sectors cannot start in BIOS mode).
+  when the live system started in UEFI mode; and for BIOS on the disk. It is
+  done by `distro-boot`, inside the new system: the same program runs again
+  when Debian publishes a new GRUB, so the first day and the updates give
+  the same result. The menu is Debian's own (`update-grub`), with our name,
+  wait and colours in `/etc/default/grub.d/distro.cfg`: every kernel, the
+  one of before included, and a recovery mode for each.
 
 Before erasing, what can be known is checked: the disk is still the one
 chosen (size, serial and WWN, not only the name: a USB disk swapped for
-another gets the same name), it is big enough, it is not in use (mounted,
+another while one answers the questions gets the same name), it can start in
+the mode the PC is using (4096-byte sectors: UEFI only), it is big enough, it is not in use (mounted,
 swap, or under encryption, LVM or RAID even when not mounted), the kernel
 and GRUB are there. Only one installer runs at a time, shutdown and sleep
 are held off while it writes (`systemd-inhibit`), and its output goes to
@@ -704,6 +738,16 @@ With `--disk`, `--hostname`, `--password-file` and `--yes` it asks nothing;
 `--list` gives the disks one per line, for the window. The script is
 `iso/distro-install`; the ISO carries the few tools it needs (`fdisk`,
 `dosfstools`, `rsync`, GRUB for both firmwares).
+
+**Repairing.** `sudo distro-install --repair` from the live system is for an
+installed one that does not start, those of the versions before included: it
+checks the file systems, finishes the updates left half way, makes the
+initramfs again, and writes loaders and menu. It asks nothing, because it
+only touches what the packages own; with more than one disk of ours it wants
+`--disk`. The recovery mode of the menu opens a root shell: root has no
+password here, and Debian's answer to that is to refuse
+(`SYSTEMD_SULOGIN_FORCE`). Whoever sits at the PC can use it: the disk is not
+encrypted, and it was readable from any stick anyway.
 
 **The window** is `iso/gui/distro-install-gtk.c`, GTK 3 in C: it asks, runs
 `sudo -n distro-install --list`, then the installer with `--yes`, and shows
@@ -761,6 +805,17 @@ check on the medium taken out, did not: the stick stayed whole anyway,
 because the system will not erase a disk that is mounted. The check is
 there for the plain message, and in case that ever changes.
 
+Then it lives with that disk: another kernel, a new GRUB and `base-files`
+from Debian, and it must start on both firmwares with our menu, name, wait
+and boot screen; the boot is broken on purpose (menu, loaders, one initramfs,
+a package left half way) and repaired from the ISO; and in BIOS mode a disk
+with 4096-byte sectors is refused before anything is written. While it was
+being made this caught, by itself: the package not finding `distro-boot`
+(the PATH of `apt`), so that a new GRUB never reached the disk; and a repair
+that skipped just the kernel whose initramfs was missing. The passage from
+0.8.0 without the package, the disk swapped while the installer waits for an
+answer (0.8.0 erased the wrong one) and the recovery mode were tried by hand.
+
 **Filmed.** `docs/video/install-take.py` installs the `dms` ISO in QEMU as a
 person would, with the pointer and the keyboard (xdotool on a virtual X
 screen; QEMU in a window with 3D, since from outside QEMU cannot picture a
@@ -781,10 +836,7 @@ line, the switch-off checked, the message on what was touched, the Wi-Fi
 firmware (five packages, `iso/Dockerfile.system`). Not done yet:
 
 - Secure Boot (a signed shim and GRUB, as Debian's own installer uses);
-- GRUB updates: the loaders are installed once; `grub-pc` or
-  `grub-efi-amd64` would keep them current with Debian's packages;
-- tests on other hardware: NVMe, eMMC, 4096-byte sectors, an install
-  started in UEFI mode, a disk with systems on it;
+- tests on other hardware: NVMe, eMMC, a disk with systems on it;
 - encryption, keeping other systems on the disk, a user other than the one
   of the image.
 
@@ -864,6 +916,9 @@ The tour writes into the disk image: build it again afterwards.
   Docker and libvirt too: a drop-in removes ours only.
 - systemd-resolved and avahi both answer for the names of the local network:
   one of the two has to be told not to (`resolved.conf.d/avahi.conf`).
+- The boot menu written by hand was right until the first new kernel: then
+  Debian made it again, with its own name, wait and no boot screen. Nobody
+  had tried a second kernel.
 - `wpasupplicant` is only recommended by `network-manager`: installed with
   `--no-install-recommends`, the panel of `dms` was there and could not join
   any Wi-Fi network. Two radios made by the kernel (`mac80211_hwsim`), one

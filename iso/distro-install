@@ -7,6 +7,10 @@
 #        --password-file FILE --yes     asks nothing (tests, scripts)
 #   sudo distro-install --list          the disks it can install on, one a
 #                                       line: name, size, model, in use (0/1), id
+#   sudo distro-install --repair        a system installed already that does
+#                                       not start: checks its disk, finishes
+#                                       the updates, writes the boot again.
+#                                       Nothing of the person is touched
 #   --expect-id ID    refuse if the disk is no longer the one listed with ID
 #   --autologin       keep the automatic login of the live system (without it,
 #                     the installed system asks for the password at start)
@@ -16,13 +20,13 @@
 # changes made in this live session. A log is kept in /var/log/distro-install.log.
 set -euo pipefail
 
-usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; }
 die() { echo "distro-install: $*" >&2; exit 1; }
 warn() { echo "distro-install: warning: $*" >&2; }
 say() { printf '\n==> %s\n' "$*"; }
 
 orig_args=("$@")
-disk="" hostname="" password_file="" yes="" list="" expect_id="" autologin=""
+disk="" hostname="" password_file="" yes="" list="" expect_id="" autologin="" repair=""
 while [[ $# -gt 0 ]]; do
     case $1 in
         --disk) disk=${2:?}; shift 2 ;;
@@ -31,6 +35,7 @@ while [[ $# -gt 0 ]]; do
         --expect-id) expect_id=${2:?}; shift 2 ;;
         --autologin) autologin=1; shift ;;
         --yes) yes=1; shift ;;
+        --repair) repair=1; shift ;;
         --list) list=1; shift ;;
         -h|--help) usage; exit 0 ;;
         *) usage >&2; exit 2 ;;
@@ -96,6 +101,81 @@ log=/var/log/distro-install.log
 exec > >(tee -p -a "$log") 2>&1
 echo "---- $(date -Is) distro-install ${orig_args[*]}"
 
+# The system folders that what runs inside the installed system needs.
+enter() {
+    mount --bind /dev "$target/dev"
+    mount --bind /dev/pts "$target/dev/pts"
+    mount -t proc proc "$target/proc"
+    mount --rbind /sys "$target/sys"
+    mount --make-rslave "$target/sys"
+    mount -t tmpfs tmpfs "$target/run"
+    mkdir -p "$target/run/udev"
+    mount --bind /run/udev "$target/run/udev"    # lsblk reads its answers
+    # the names of the network, through the link of /etc/resolv.conf
+    mkdir -p "$target/run/systemd/resolve"
+    cp -L /etc/resolv.conf "$target/run/systemd/resolve/stub-resolv.conf" 2>/dev/null || true
+}
+target=""
+cleanup() {
+    [[ -n $target ]] || return 0
+    umount -R "$target" 2>/dev/null || umount -R -l "$target" 2>/dev/null || true
+    rmdir "$target" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+# ---- a system that does not start -----------------------------------------
+
+if [[ -n $repair ]]; then
+    # Ours, by the name of its partition, on a disk that is not the medium.
+    found=$(lsblk -lnp -o NAME,PKNAME,LABEL,FSTYPE | awk -v skip="/dev/$medium_disk" \
+        '$3 == "distro-root" && $4 == "ext4" && $2 != skip { print $2, $1 }')
+    [[ -z $disk ]] || found=$(awk -v d="/dev/${disk#/dev/}" '$1 == d' <<<"$found")
+    [[ -n $found ]] || die "no installed system found${disk:+ on $disk}"
+    if [[ $(wc -l <<<"$found") != 1 ]]; then
+        echo "$found" | awk '{ print "  " $1 }'
+        die "more than one: say which with --disk"
+    fi
+    read -r disk root <<<"$found"
+    in_use "$disk" && die "$disk is in use (mounted): free it first"
+    efi=$(lsblk -lnp -o NAME,LABEL,FSTYPE "$disk" | awk '$2 == "EFI" && $3 == "vfat" { print $1 }')
+    [[ -n $efi ]] || die "$disk has no EFI partition of ours"
+    # Not "say": those are the steps the window shows, and translates.
+    task() { printf '\n==> %s\n' "$*"; }
+    task "Repairing the system on $disk"
+    fsck=0
+    e2fsck -f -y "$root" || fsck=$?
+    (( fsck < 4 )) || die "the file system of $root cannot be repaired: save the files first"
+    fsck.vfat -a "$efi" || true
+    target=$(mktemp -d /run/distro-install.XXXXXX)
+    mount "$root" "$target"
+    mount "$efi" "$target/boot/efi"
+    enter
+    left=$(df --output=avail -m "$target" | tail -n 1 | xargs)
+    if (( left < 300 )); then
+        warn "only $left MiB free: the packages already downloaded are thrown away"
+        rm -f "$target"/var/cache/apt/archives/*.deb
+    fi
+    task "Updates left half way"
+    chroot "$target" env DEBIAN_FRONTEND=noninteractive dpkg --force-confold --configure -a \
+        || warn "some package is still not in order"
+    chroot "$target" env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends --fix-broken install \
+        || warn "apt could not finish (is the network on?)"
+    task "The start: initramfs, boot loaders, menu"
+    # Kernel by kernel: "-u -k all" skips one whose initramfs is missing.
+    for kernel in "$target"/boot/vmlinuz-*; do
+        chroot "$target" update-initramfs -c -k "${kernel##*/vmlinuz-}"
+    done
+    # The one of this medium: a system installed before 0.9.0 has none.
+    cp /usr/local/sbin/distro-boot "$target/run/distro-boot"
+    chroot "$target" /run/distro-boot --entry
+    sync
+    cp "$log" "$target/var/log/distro-repair.log"
+    cleanup
+    ! findmnt -n "$root" >/dev/null || die "$disk could not be unmounted: something still uses it"
+    task "Done: $disk repaired. Restart without the live medium."
+    exit 0
+fi
+
 # ---- what to install on, and as whom --------------------------------------
 
 if [[ -z $disk ]]; then
@@ -111,7 +191,10 @@ check_disk() {
     disks | awk '{ print $1 }' | grep -qx "$name" \
         || die "$disk cannot be installed on (the live medium, read only, or not a whole disk)"
     in_use "$disk" && die "$disk is in use (mounted, swap, encrypted, LVM or RAID): free it first"
-    if [[ -n $expect_id && $(disk_id "$disk") != "$expect_id" ]]; then
+    # What it is, from the first time it is looked at: while somebody answers
+    # the questions a disk can be taken out, and another get its name.
+    [[ -n $expect_id ]] || expect_id=$(disk_id "$disk")
+    if [[ $(disk_id "$disk") != "$expect_id" ]]; then
         die "$disk is no longer the disk that was chosen: nothing was written"
     fi
     return 0
@@ -151,7 +234,7 @@ fi
 
 say "Checking $disk"
 check_disk     # again: the questions may have taken minutes
-for tool in wipefs sfdisk mkfs.vfat mkfs.ext4 rsync grub-install blkid; do
+for tool in wipefs sfdisk mkfs.vfat mkfs.ext4 rsync grub-install blkid distro-boot distro-login-asks; do
     command -v "$tool" >/dev/null || die "$tool is missing from the live system: nothing was written"
 done
 for f in "$medium/live/vmlinuz" "$medium/live/initrd.img" /usr/lib/grub/x86_64-efi /usr/lib/grub/i386-pc; do
@@ -164,17 +247,12 @@ need=$(( used + used / 8 + (513 + 1024) * 1024 * 1024 ))
 size=$(lsblk -dnb -o SIZE "$disk")
 (( size >= need )) || die "$disk is too small: $(( size >> 20 )) MiB, at least $(( need >> 20 )) MiB needed. Nothing was written"
 sector=$(lsblk -dn -o LOG-SEC "$disk" | xargs)
-booted_uefi=""
-[[ -d /sys/firmware/efi ]] && booted_uefi=1
+[[ $sector = 512 || -d /sys/firmware/efi ]] \
+    || die "$disk has $sector-byte sectors: it cannot start in BIOS mode, and this PC started in BIOS mode. Nothing was written"
 
 # ---- the disk ---------------------------------------------------------------
 
 target=$(mktemp -d /run/distro-install.XXXXXX)
-cleanup() {
-    umount -R "$target" 2>/dev/null || true
-    rmdir "$target" 2>/dev/null || true
-}
-trap cleanup EXIT
 
 say "Erasing $disk and making the partitions"
 wipefs -q -a "$disk"
@@ -226,15 +304,7 @@ rm -f "$target/etc/sudoers.d/distro-user"
 # The live system logs in by itself; a PC with a password asks for it at
 # start too, unless asked otherwise: the console is a way in like sudo.
 if [[ -z $autologin ]]; then
-    rm -f "$target"/etc/systemd/system/getty@tty1.service.d/autologin.conf \
-          "$target"/etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf
-    # The graphical profiles: greetd's automatic login is the last part of
-    # its file (rootfs/build-rootfs.sh); without it the login window asks.
-    if [[ -f $target/etc/greetd/config.toml ]]; then
-        sed -i '/^# Automatic login/,$d; /^\[initial_session\]/,$d' "$target/etc/greetd/config.toml"
-        ! grep -q '^\[initial_session\]' "$target/etc/greetd/config.toml" \
-            || die "the automatic login of greetd could not be taken away"
-    fi
+    distro-login-asks "$target"
 fi
 # The "Install to disk" icon belongs to the live system: the dock and the
 # bar get back the files they had before it (iso/live-desktop.sh).
@@ -253,50 +323,21 @@ if [[ -f $target/usr/share/icons/hicolor/icon-theme.cache ]]; then
         || rm -f "$target/usr/share/icons/hicolor/icon-theme.cache"
 fi
 
-# Both loaders, so that the disk starts on either kind of PC. The one this
-# PC is using now must work; the other one failing is only a warning (a
-# disk with 4096-byte sectors, for one, cannot start in BIOS mode).
+# Both loaders, so that the disk starts on either kind of PC, and the menu:
+# made inside the new system by the program that will make them again after
+# its updates (distro-boot).
 say "Boot loader (UEFI and BIOS)"
-loader() { # needed (empty or not), what, grub-install arguments...
-    local needed=$1 what=$2; shift 2
-    grub-install "$@" && return 0
-    [[ -n $needed ]] && die "the $what boot loader could not be installed"
-    warn "the $what boot loader could not be installed: the disk will not start that way"
-}
-bios_needed=1
-[[ -n $booted_uefi ]] && bios_needed=""
-os_id=$(. "$target/etc/os-release"; echo "${ID:-linux}")
-# --removable: the path every UEFI firmware looks at, with no boot entry.
-loader "$booted_uefi" UEFI --target=x86_64-efi --efi-directory="$target/boot/efi" \
-    --boot-directory="$target/boot" --removable --no-nvram
-# Started in UEFI mode, this PC also gets a boot entry of its own: some
-# firmware only follows the entries.
-if [[ -n $booted_uefi ]]; then
-    grub-install --target=x86_64-efi --efi-directory="$target/boot/efi" \
-        --boot-directory="$target/boot" --bootloader-id="$os_id" \
-        || warn "no boot entry written in the firmware: choose the disk in its boot menu"
-fi
-if [[ $sector = 512 ]]; then
-    loader "$bios_needed" BIOS --target=i386-pc --boot-directory="$target/boot" "$disk"
-elif [[ -n $bios_needed ]]; then
-    die "$disk has $sector-byte sectors: it cannot start in BIOS mode, and this PC started in BIOS mode"
-else
-    warn "$disk has $sector-byte sectors: it will start in UEFI mode only"
-fi
+enter
+chroot "$target" /usr/local/sbin/distro-boot --entry || die "the boot loader could not be installed on $disk"
+grep -q "root=UUID=$root_uuid" "$target/boot/grub/grub.cfg" || die "the boot menu does not name the new disk"
+umount -R "$target/run" "$target/sys" "$target/proc" "$target/dev"
 name_os=$(. "$target/etc/os-release"; echo "$PRETTY_NAME")
-cat > "$target/boot/grub/grub.cfg" <<EOF
-set timeout=2
-search --no-floppy --fs-uuid --set=root $root_uuid
-menuentry "$name_os" {
-    linux /vmlinuz root=UUID=$root_uuid ro console=ttyS0 console=tty0 quiet splash plymouth.ignore-serial-consoles
-    initrd /initrd.img
-}
-EOF
+cp "$log" "$target/var/log/distro-install.log"
 
 # Done is said only once the disk is let go: a busy disk is an error.
 sync
 umount "$target/boot/efi" && umount "$target" \
     || die "$disk could not be unmounted: something still uses it"
 rmdir "$target"
-trap - EXIT
+target=""
 say "Done: $disk starts $name_os. Restart, and take out the live medium when the computer is off."

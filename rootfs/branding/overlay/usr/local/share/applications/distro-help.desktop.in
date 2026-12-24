@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=@SAY_HELP@
+Comment=The system does not start, a forgotten password, a full disk
+Comment[it]=Il sistema non parte, la password dimenticata, il disco pieno
+Exec=distro-help
+Icon=distro-help
+Terminal=false
+Categories=System;
+Keywords=help;repair;recovery;aiuto;riparazione;guida;

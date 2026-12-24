@@ -35,27 +35,10 @@ cat > "$root/etc/fstab" <<'EOF'
 LABEL=distro-root / ext4 defaults,noatime 0 1
 EOF
 
-rm -f "$root/etc/os-release"
-# The codename of the Debian underneath stays: programs that add a repository
-# (Docker's, NVIDIA's...) name it after VERSION_CODENAME, and an empty one
-# makes a broken apt source ("Malformed entry ... (Suite)").
-codename=$(sed -n 's/^VERSION_CODENAME=//p' "$root/usr/lib/os-release")
-[ -n "$codename" ] || { echo "no VERSION_CODENAME in the Debian os-release" >&2; exit 1; }
-cat > "$root/etc/os-release" <<EOF
-PRETTY_NAME="$DISTRO_NAME $VERSION"
-NAME="$DISTRO_NAME"
-VERSION_ID="$VERSION"
-ID=$DISTRO_ID
-ID_LIKE=debian
-VERSION_CODENAME=$codename
-DEBIAN_CODENAME=$codename
-LOGO=distro-logo
-EOF
-
 # The password is set here and not in the Docker build, so that it never
 # ends up in an image layer. Without one, sudo does not ask.
 if [ -n "$DISTRO_PASSWORD" ]; then
-    echo "$DISTRO_USER:$DISTRO_PASSWORD" | chpasswd --root "$root"
+    printf '%s:%s\n' "$DISTRO_USER" "$DISTRO_PASSWORD" | chpasswd --root "$root"
 else
     echo "$DISTRO_USER ALL=(ALL) NOPASSWD: ALL" > "$root/etc/sudoers.d/distro-user"
     chmod 440 "$root/etc/sudoers.d/distro-user"
@@ -65,7 +48,8 @@ else
 fi
 
 # The line shown above the login prompt on a text console.
-printf '%s %s \\n \\l\n\n' "$DISTRO_NAME" "$VERSION" > "$root/etc/issue"
+# (The name and the version are read from /etc/os-release each time.)
+printf '\\S{PRETTY_NAME} \\n \\l\n\n' > "$root/etc/issue"
 
 # Extra files for this build only (make vhd: vtoyboot).
 if [ -n "${PACK_EXTRA:-}" ] && [ -d "$PACK_EXTRA" ]; then

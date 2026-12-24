@@ -1,0 +1,44 @@
+#!/bin/sh
+# In the image being built most of this has nothing to do yet; on a system
+# that runs it puts the new files to work.
+set -e
+# (apt gives these scripts a PATH without /usr/local.)
+
+# On a disk with a boot menu (not the live system, nor a disk for Ventoy).
+ventoy() { [ -e /usr/local/sbin/vhd-initrd-check ]; }
+installed() { ! ventoy && [ -e /boot/grub/grub.cfg ] && command -v grub-install > /dev/null && findmnt -n /boot/efi > /dev/null; }
+
+case "$1" in
+    triggered)
+        # Debian published a new GRUB: onto the disk too.
+        if installed; then
+            /usr/local/sbin/distro-boot || echo "@NAME@: the boot loader on the disk is still the old one: sudo distro-boot" >&2
+        fi
+        exit 0
+        ;;
+    configure) ;;
+    *) exit 0 ;;
+esac
+
+if [ -d /usr/share/themes/Distro ]; then
+    if command -v gtk-update-icon-cache > /dev/null; then
+        gtk-update-icon-cache -q -f /usr/share/icons/hicolor || true
+    fi
+    for tool in /usr/lib/*-linux-gnu/glib-2.0/glib-compile-schemas; do
+        [ ! -x "$tool" ] || "$tool" /usr/share/glib-2.0/schemas
+    done
+fi
+
+# The theme somebody chose is worn again by the new files.
+theme=$(cat /etc/distro-theme 2> /dev/null || true)
+if [ -n "$theme" ] && [ -x /usr/local/bin/distro-theme ]; then
+    /usr/local/bin/distro-theme --system "$theme" > /dev/null || true
+elif [ -n "$2" ] && ! ventoy && [ -x /usr/sbin/plymouthd ] && [ "$(findmnt -n -o FSTYPE /)" != overlay ]; then
+    update-initramfs -u || true
+fi
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
+    systemctl try-reload-or-restart nftables.service || true
+fi
+if installed; then update-grub || true; fi
+exit 0

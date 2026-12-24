@@ -1,1 +1,1 @@
-# Files *.nft here are read inside the "input" chain of /etc/nftables.conf.
+# Files *.nft here are read inside the "input" chain of /usr/share/distro/nftables.conf (the rules of the distro, replaced by its updates).

@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+case "$1" in
+    remove|abort-install|disappear)
+        dpkg-divert --package @NAME@ --remove --no-rename \
+            --divert /etc/os-release.debian /etc/os-release > /dev/null
+        # Ours went away with the package: Debian's back in its place.
+        if [ ! -e /etc/os-release ]; then ln -sfn ../usr/lib/os-release /etc/os-release; fi
+        rm -f /etc/os-release.debian
+        ;;
+esac

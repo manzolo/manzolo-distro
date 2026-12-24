@@ -44,6 +44,28 @@ RUN /branding/test-look.sh \
  && LOOK_ROOT=/worn LOOK_GTK=Distro-Indigo-dark LOOK_ACCENT="$LOOK_INDIGO_ACCENT" \
       xvfb-run -a /greeter/run-tests.sh look
 
+# Our own files, as a package: the image installs it, and so does "apt
+# upgrade" on the systems installed already.
+FROM look AS package
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends jq tzdata \
+ && rm -rf /var/lib/apt/lists/*
+ARG PROFILE=shell
+ARG DISTRO_ID=distro
+ARG DISTRO_NAME=Distro
+ARG DISTRO_VERSION=0
+ARG DISTRO_LANG=C.UTF-8
+ARG DISTRO_TIMEZONE=UTC
+ARG DISTRO_KEYBOARD=us
+COPY base/ /base/
+COPY package/ /package/
+COPY profiles/${PROFILE}/ /profile/
+RUN /package/build-package.sh /package-out
+
+# scripts/package.sh takes it out from here.
+FROM scratch AS package-out
+COPY --from=package /package-out/ /
+
 FROM debian:trixie-slim
 
 ARG PROFILE=shell
@@ -60,7 +82,5 @@ COPY base/ /tmp/base/
 COPY profiles/${PROFILE}/ /tmp/profile/
 COPY branding/ /tmp/branding/
 COPY build-rootfs.sh /tmp/build-rootfs.sh
-COPY --from=greeter /greeter/distro-greeter /tmp/greeter/distro-greeter
-COPY --from=look /made /tmp/made
-COPY greeter/distro-greeter-session /tmp/greeter/distro-greeter-session
-RUN /tmp/build-rootfs.sh && rm -rf /tmp/base /tmp/profile /tmp/branding /tmp/greeter /tmp/made /tmp/build-rootfs.sh
+COPY --from=package /package-out/ /tmp/package/
+RUN /tmp/build-rootfs.sh && rm -rf /tmp/base /tmp/profile /tmp/branding /tmp/package /tmp/build-rootfs.sh

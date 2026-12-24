@@ -1,0 +1,15 @@
+#!/bin/sh
+# distro-login-asks [ROOT]: takes away the automatic login, from this system
+# or from the one under ROOT (distro-install): text consoles and greetd.
+set -eu
+root=${1:-}
+rm -f "$root"/etc/systemd/system/getty@tty1.service.d/autologin.conf \
+      "$root"/etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf
+# greetd's automatic login is the last part of its file (build-rootfs.sh);
+# without it the login window asks.
+conf=$root/etc/greetd/config.toml
+if [ -f "$conf" ]; then
+    sed -i '/^# Automatic login/,$d; /^\[initial_session\]/,$d' "$conf"
+    ! grep -q '^\[initial_session\]' "$conf" \
+        || { echo "the automatic login of greetd could not be taken away" >&2; exit 1; }
+fi

@@ -1,0 +1,82 @@
+WHEN SOMETHING IS WRONG
+
+This guide is also on the stick (or DVD) you installed from: keep it. It
+opens with "When something is wrong" in the list of the programs, or typing
+"distro-help" in a terminal.
+
+
+1. THE PC STARTS, BUT NOT THE SYSTEM, AFTER AN UPDATE
+
+   The kernel of before is still there.
+   - Switch on, and in the first menu press the down arrow at once (the
+     menu waits 2 seconds).
+   - Choose "Advanced options", then the line with the lowest number,
+     without "recovery mode".
+   If it starts, you can work; the next update usually puts it right.
+
+
+2. IT DOES NOT START AT ALL: THE REPAIR FROM THE STICK
+
+   - Start from the stick and choose the first line of the menu.
+   - Connect the network, if you can.
+   - Open a terminal and type:
+
+         sudo distro-install --repair
+
+   It checks the disk, finishes the updates left half way, writes the boot
+   and its menu again. Your files and your programs are not touched.
+   With more than one installed disk, say which:
+
+         sudo distro-install --repair --disk /dev/sda
+
+
+3. BEFORE ANYTHING ELSE, SAVE THE FILES
+
+   From the stick, with the disk of the PC and a USB disk connected, in a
+   terminal:
+
+         lsblk -o NAME,SIZE,LABEL
+         sudo mkdir -p /mnt/pc /mnt/usb
+         sudo mount -o ro /dev/sda3 /mnt/pc
+         sudo mount /dev/sdb1 /mnt/usb
+         sudo cp -r --no-preserve=all /mnt/pc/home /mnt/usb/copy-of-home
+         sudo umount /mnt/usb /mnt/pc
+
+   Instead of sda3 put the line whose label is distro-root, instead of sdb1
+   that of the USB disk. "ro" means that the PC is only read.
+
+
+4. I FORGOT THE PASSWORD
+
+   - Switch on, down arrow, "Advanced options", "recovery mode".
+   - Press Enter when asked, and type (with your user name):
+
+         passwd manzolo
+         systemctl reboot
+
+   Whoever is at the PC can do it: the disk is not encrypted.
+
+
+5. AN UPDATE STOPPED HALF WAY
+
+         sudo dpkg --configure -a
+         sudo apt --fix-broken install
+
+
+6. THE DISK IS FULL
+
+         df -h /
+         sudo apt clean
+         sudo apt autoremove
+         sudo journalctl --vacuum-size=50M
+
+
+7. ASKING FOR HELP
+
+   These three answers say nearly everything:
+
+         cat /etc/os-release
+         systemctl --failed
+         journalctl -b -p err --no-pager
+
+   https://github.com/manzolo/manzolo-distro/issues

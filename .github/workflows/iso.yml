@@ -1,5 +1,6 @@
-# On a tag v<version>: build the live ISO of every profile, boot the shell one in
-# QEMU (BIOS and UEFI) and attach the ISOs to the GitHub release of the tag.
+# On a tag v<version>: build the live ISO of every profile, start each in QEMU,
+# install it and update what was installed (BIOS and UEFI); only if all three
+# pass, the ISOs and the packages go to the GitHub release of the tag.
 # The ISO that people download is the one built here, from the public code.
 name: iso
 
@@ -33,22 +34,48 @@ jobs:
       - name: ISO
         run: make iso PROFILE=${{ matrix.profile }}
 
-      - name: Boot and install test (shell, BIOS and UEFI)
-        if: matrix.profile == 'shell'
+      - name: Start, install and update it in QEMU (BIOS and UEFI)
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q qemu-system-x86 ovmf
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
             | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          scripts/iso-test.sh out/shell/iso/*.iso
-          scripts/install-test.sh out/shell/iso/*.iso
+          scripts/iso-test.sh out/${{ matrix.profile }}/iso/*.iso
+          # dms wants 3D on its screen, and there is none here: its login
+          # window is tried on the author's PC.
+          NO_SCREEN=${{ matrix.profile == 'dms' && '1' || '' }} \
+            scripts/install-test.sh out/${{ matrix.profile }}/iso/*.iso
 
-      - name: Attach to the release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: The package of our own files
+        run: PACKAGE_TO=out/${{ matrix.profile }}/iso make build PROFILE=${{ matrix.profile }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.profile }}
+          path: |
+            out/${{ matrix.profile }}/iso/*.iso
+            out/${{ matrix.profile }}/iso/*.sha256
+            out/${{ matrix.profile }}/iso/*.deb
+          compression-level: 0
+          retention-days: 3
+
+  release:
+    needs: iso
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: All of them, or none
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" --title "Manzolo Distro ${GITHUB_REF_NAME#v}" --notes-file docs/RELEASE.md || true
-          gh release upload "$GITHUB_REF_NAME" out/${{ matrix.profile }}/iso/*.iso out/${{ matrix.profile }}/iso/*.sha256 --clobber
+          test "$(find files -name '*.iso' | wc -l)" = 3
+          test "$(find files -name '*.deb' | wc -l)" = 3
+          (cd files && sha256sum -c ./*.sha256)
+          gh release create "$GITHUB_REF_NAME" --title "Manzolo Distro ${GITHUB_REF_NAME#v}" \
+            --notes-file docs/RELEASE.md files/*

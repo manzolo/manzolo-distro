@@ -22,11 +22,16 @@ apt_stamp=$(for u in https://ubuntu-repo.manzolo.it/dists/resolute/InRelease \
             done | sha256sum | cut -c1-16)
 
 # NO_CACHE=1 rebuilds every step, to prove the recipe from zero.
+# PACKAGE_TO=folder: only the package of our own files, there (scripts/package.sh).
+what=(-t "$image")
+[[ -n ${PACKAGE_TO:-} ]] && what=(--target package-out --output "type=local,dest=$PACKAGE_TO")
 docker build ${NO_CACHE:+--no-cache} --build-arg PROFILE="$profile" --build-arg APT_STAMP="$apt_stamp" \
+    --build-arg DISTRO_ID="$DISTRO_ID" --build-arg DISTRO_NAME="$DISTRO_NAME" --build-arg DISTRO_VERSION="$version" \
     --build-arg DISTRO_USER="$DISTRO_USER" --build-arg DISTRO_AUTOLOGIN="$DISTRO_AUTOLOGIN" \
     --build-arg DISTRO_LANG="$DISTRO_LANG" --build-arg DISTRO_TIMEZONE="$DISTRO_TIMEZONE" \
     --build-arg DISTRO_KEYBOARD="$DISTRO_KEYBOARD" \
-    -t "$image" "$here/rootfs"
+    "${what[@]}" "$here/rootfs"
+[[ -z ${PACKAGE_TO:-} ]] || exit 0
 # ROOTFS_ONLY=1: the image is all that is wanted (scripts/iso.sh, vhd.sh).
 [[ -n ${ROOTFS_ONLY:-} ]] && exit 0
 

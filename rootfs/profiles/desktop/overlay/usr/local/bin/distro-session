@@ -3,4 +3,8 @@
 # itself at boot when the login is automatic).
 # Software rendering: works on any video card, no 3D drivers needed.
 export WLR_RENDERER=pixman
+# What every program of the session finds in its environment.
+set -a
+. /usr/lib/environment.d/60-distro.conf
+set +a
 exec labwc

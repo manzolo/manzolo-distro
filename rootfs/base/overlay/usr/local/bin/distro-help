@@ -1,0 +1,7 @@
+#!/bin/sh
+# distro-help: what to do when something is wrong, in the language of the
+# system; in the editor where there is a desktop, else here.
+case "${LANG:-}" in it*) page=/usr/share/distro/help.it.txt ;; *) page=/usr/share/distro/help.en.txt ;; esac
+if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v manzolo-notepad > /dev/null; then exec manzolo-notepad "$page"; fi
+if [ -t 1 ]; then exec less "$page"; fi
+exec cat "$page"
