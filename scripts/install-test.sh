@@ -30,6 +30,11 @@ one_line() { tr '\n' ';' <<< "$1" | sed 's/;$//'; }
 # by the terminal, holds the same words after the prompt. The terminal's
 # escape sequences go first: one can come before the first answer.
 answers() { tr -d '\r' < "$1" | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' | grep -a -o -E "^$2" | LC_ALL=C sort -u | tr '\n' ' ' || true; }
+# The firmware's memory, empty at every UEFI start: it remembers where the disk
+# was, and the network card of the updates moves it. The firmware of Ubuntu
+# 24.04 (the Action) then puts its own shell before the disk.
+uefi=(-drive "if=pflash,format=raw,readonly=on,file=$ovmf_code" -drive "if=pflash,format=raw,file=$work/vars.fd")
+empty_vars() { cp "$ovmf_vars" "$work/vars.fd"; }
 fail=0
 
 # 1. From the live ISO on a USB stick, the way a PC is installed: the stick
@@ -78,8 +83,8 @@ command -v niri >/dev/null && echo NEEDS-3D
 for fw in bios uefi; do
     firmware=()
     if [[ $fw = uefi ]]; then
-        cp "$ovmf_vars" "$work/vars.fd"
-        firmware=(-drive "if=pflash,format=raw,readonly=on,file=$ovmf_code" -drive "if=pflash,format=raw,file=$work/vars.fd")
+        empty_vars
+        firmware=("${uefi[@]}")
     fi
     log=$work/$fw.log
     SERIAL_LOGIN=manzolo:test-secret timeout 300 python3 "$here/scripts/serial-run.py" "$log" "$(one_line "$check")" -- \
@@ -154,7 +159,6 @@ fi
 #    fall back on.
 online=("${qemu[@]}")
 for i in "${!online[@]}"; do [[ ${online[$i]} != none || ${online[$((i-1))]} != -nic ]] || online[i]=user,model=virtio-net-pci; done
-uefi=(-drive "if=pflash,format=raw,readonly=on,file=$ovmf_code" -drive "if=pflash,format=raw,file=$work/vars.fd")
 # (BADSTART: the menu sets it, a start that worked takes it away; left there,
 # the next menu would wait 30 seconds.)
 state='echo "SPLASH=$(grep -c "quiet splash" /proc/cmdline)"; echo "NAME=$(. /etc/os-release; echo $ID)"
@@ -167,7 +171,7 @@ echo "BADSTART=$(sudo grub-editenv list | grep -c recordfail)"'
 start() { # start NAME FIRMWARE EXPECTED
     local firmware=()
     : > "$work/$1.log"    # a disk that does not start leaves it empty
-    [[ $2 = uefi ]] && firmware=("${uefi[@]}")
+    [[ $2 = uefi ]] && { empty_vars; firmware=("${uefi[@]}"); }
     SERIAL_LOGIN=manzolo:test-secret timeout 200 python3 "$here/scripts/serial-run.py" "$work/$1.log" "$(one_line "$state")" -- \
         "${qemu[@]}" "${firmware[@]}" -drive "file=$disk,format=raw,if=virtio" || true
     got=$(answers "$work/$1.log" '(SPLASH|NAME|MENU|KERNELS|WAIT|STATE|BADSTART)=[a-z0-9]+')
@@ -185,6 +189,7 @@ sudo -E apt-get install -y --reinstall base-files grub-efi-amd64-bin grub-pc-bin
 sudo test -s /boot/efi/EFI/BOOT/BOOTX64.EFI && echo LOADER=written
 [ -L /etc/os-release ] && echo NAME=lost
 tail -n 30 /tmp/log'
+    empty_vars
     SERIAL_LOGIN=manzolo:test-secret timeout 400 python3 "$here/scripts/serial-run.py" "$work/update.log" "$(one_line "$update")" -- \
         "${online[@]}" "${uefi[@]}" -drive "file=$disk,format=raw,if=virtio" || true
     got=$(answers "$work/update.log" '(KERNEL|GRUB|LOADER|NAME)=[a-z0-9]+')
@@ -200,8 +205,10 @@ tail -n 30 /tmp/log'
 sudo rm -rf /boot/grub /boot/efi/EFI /boot/initrd.img-$(uname -r)
 sudo sed -i "/^Package: file$/,/^$/s/^Status: .*/Status: install ok unpacked/" /var/lib/dpkg/status
 sudo dd if=/dev/zero of=/dev/vda bs=440 count=1 conv=notrunc 2>/dev/null; echo "RUINED=$(dpkg-query -W -f "\${db:Status-Status}" file)"; sync'
+    empty_vars
     SERIAL_LOGIN=manzolo:test-secret timeout 200 python3 "$here/scripts/serial-run.py" "$work/ruin.log" "$(one_line "$ruin")" -- \
         "${qemu[@]}" "${uefi[@]}" -drive "file=$disk,format=raw,if=virtio" || true
+    empty_vars
     timeout 400 python3 "$here/scripts/serial-run.py" "$work/repair.log" \
         'sudo distro-install --repair --disk /dev/vdb 2>&1 | grep -q "no installed system found" && echo OTHER=refused; sudo distro-install --repair > /tmp/r 2>&1; echo "REPAIR=$?"; tail -n 25 /tmp/r' -- \
         "${online[@]}" "${uefi[@]}" -cdrom "$iso" -boot d -drive "file=$disk,format=raw,if=virtio" -drive "file=$small,format=raw,if=virtio" || true
