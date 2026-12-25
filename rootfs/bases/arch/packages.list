@@ -100,3 +100,8 @@ plymouth
 greetd
 cage
 json-glib
+
+# The battery of a laptop and its power profiles: the shell shows both when
+# these two answer (without them its battery widget stays empty).
+upower
+power-profiles-daemon
