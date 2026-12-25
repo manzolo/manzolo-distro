@@ -168,7 +168,7 @@ Provides: $DISTRO_ID-distro
 Conflicts: $DISTRO_ID-distro
 ${replaces}Section: metapackages
 Priority: optional
-Homepage: https://github.com/manzolo/manzolo-distro
+Homepage: https://github.com/manzolo/manzolo-os
 Description: $DISTRO_NAME, the "$PROFILE" profile
  What makes a $BASE_NAME into this distro: its look, its firewall, its login
  window, how it starts and how it is repaired, and the list of its programs.

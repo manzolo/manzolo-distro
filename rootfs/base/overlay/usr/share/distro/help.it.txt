@@ -79,4 +79,4 @@ o scrivendo «distro-help» in un terminale.
          systemctl --failed
          journalctl -b -p err --no-pager
 
-   https://github.com/manzolo/manzolo-distro/issues
+   https://github.com/manzolo/manzolo-os/issues

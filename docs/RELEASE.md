@@ -31,6 +31,13 @@ the graphical profiles. Disk files for Ventoy, which one builds oneself,
 exist on Ubuntu and Arch too and ask for keyboard, name and password at the
 first start.
 
+**Known, not solved yet.** On a PC with an NVIDIA RTX 3080 the screen stays
+black while the system starts, until the first window: the boot screen with
+the name is not seen there (at power off it is). In a virtual machine it is.
+Of this version only the disk files on Ubuntu and Arch were started on that
+PC: the Debian one, and the ISOs below, only in virtual machines (0.9.0, on
+Debian, did run there).
+
 **Already installed 0.8.0 or 0.9.0?** Nothing to install again: get the package of
 your profile once (`shell`, `desktop` or `dms`), then `apt upgrade` does it.
 
@@ -43,4 +50,4 @@ Check the download with the `.sha256` file next to each ISO:
 
     sha256sum -c manzolo-dms-*.iso.sha256
 
-How it is made, and how to make your own: [docs/HOWTO.md](https://github.com/manzolo/manzolo-distro/blob/main/docs/HOWTO.md).
+How it is made, and how to make your own: [docs/HOWTO.md](https://github.com/manzolo/manzolo-os/blob/main/docs/HOWTO.md).

@@ -44,7 +44,7 @@ collect() {
 case "$profile" in
     shell)
         TOUR_HOLD=15 boot 5
-        hmp type us $'cat /etc/os-release; systemd-analyze\n'
+        hmp type "$DISTRO_KEYBOARD" $'cat /etc/os-release; systemd-analyze\n'
         sleep 2
         hmp shot "$shots/shell-console.png"; echo "saved ${shots#"$here"/}/shell-console.png"
         finish

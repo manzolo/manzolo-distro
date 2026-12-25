@@ -23,7 +23,7 @@ root and you do not install anything else.
 
 ## Make it yours in one minute
 
-    git clone https://github.com/manzolo/manzolo-distro mydistro
+    git clone https://github.com/manzolo/manzolo-os mydistro
     cd mydistro
     $EDITOR distro.conf              # name, user, language, keyboard
     cp your-picture.jpg rootfs/branding/wallpaper.jpg
@@ -32,6 +32,36 @@ root and you do not install anything else.
     make build && make run
 
 You are logged in on the serial console. `sudo poweroff` to leave.
+
+## Where things are
+
+    distro.conf                  name, user, language, keyboard, ...
+    VERSION
+    rootfs/Dockerfile            base + one profile, steps in build-rootfs.sh
+    rootfs/build-rootfs.sh       what happens inside the build, in order
+    rootfs/base/packages.list    the packages every profile gets
+    rootfs/base/overlay/         our files, copied over the root filesystem
+    rootfs/base/settings/        the few files that belong to other packages
+    rootfs/package/              how all of our files become one .deb
+    rootfs/base/apt/             extra package repositories and their keys
+    rootfs/branding/             the look (look.conf), the words of the bar and
+                                 menus, the wallpaper, the logo, and the
+                                 scripts that turn them into themes
+    rootfs/profiles/<name>/      packages.list, BOOT_BUDGET_MS, and optionally
+                                 overlay/, apt/, setup.sh, package.sh and
+                                 marker files
+    scripts/build.sh             docker build, export, pack
+    scripts/pack.sh              runs in the container: tar stream -> disk.img
+    scripts/qemu.sh              boots the image (direct kernel boot)
+    scripts/boot-time.sh         measures the boot and checks the budget
+    scripts/libvirt.sh           the image as a libvirt VM
+    scripts/tour.sh, hmp.py      type in the guest and take the pictures
+    scripts/sheet.py             the look and the pictures on one page
+    iso/                         the live ISO, and distro-install, which copies
+                                 it to a disk
+    iso/gui/                     its graphical face (GTK 3, C), with its test
+    scripts/install-test.sh      installs the ISO in QEMU and boots the disk
+    docs/video/                  the installation filmed: the take and the cut
 
 ## The build, step by step
 
@@ -971,7 +1001,7 @@ is born from the **tag**, the packages reach APT **by hand**. 0.10 and 0.11
 were on `main` and on the author's disk while the last release was still
 0.9.0, and nothing said so. The steps, in order:
 
-1. **The number and the words.** `VERSION`; "Where it stands" in
+1. **The number and the words.** `VERSION`; the version and the times in
    `README.md`; `docs/RELEASE.md`, which becomes the text of the release:
    what is new, and from which version one can update. For Arch, the last
    Notepad and Commander in `rootfs/bases/arch/apps.list`.
@@ -1103,9 +1133,20 @@ The tour writes into the disk image: build it again afterwards.
   was in the initramfs, the driver of the video card was not, and plymouth
   waited for it until the desktop came. `UseSimpledrm=1` in `plymouthd.conf`
   lets it draw on the screen of the firmware. Seen only by photographing the
-  start five times a second.
+  start five times a second. On a real PC with an
+  NVIDIA card (RTX 3080, nouveau) the start is still black, while the
+  power-off screen is there. The journal of Ubuntu and Arch says that
+  plymouth starts on simpledrm, that nouveau takes the screen 1 to 3 seconds
+  later and needs 2 more, and that plymouth has already ended by then. Why
+  the logo is not seen before that is not known yet.
 
 ## Not there yet
 
-A smaller or no initrd; an installer that keeps other systems on the disk.
-See the roadmap in the README.
+1. 1.0, when it has been tried on real PCs: installing, Wi-Fi, suspend,
+   Bluetooth, printing, scanning. Then a program that shows the updates, and what a
+   laptop wants (battery, power profiles, suspend).
+2. Diet: the initrd (17 MB for shell, 35 MB for the others), then services
+   one at a time, measuring after each cut.
+3. The installer ("Install to disk" in the live system, or
+   `sudo distro-install`; whole disk only): next, keeping other systems on
+   the disk, encryption, Secure Boot.
