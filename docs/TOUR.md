@@ -1,9 +1,10 @@
 # The whole round, from nothing
 
-What follows was run on 2026-12-24, with version 0.8.0, on a PC with Docker,
-QEMU/KVM and libvirt. Every number and every picture comes from that day,
-but the two of libvirt at the end and the times of the builds from nothing
-(`NO_CACHE=1`), which are of 0.7.1, the day before.
+What follows was run on 2026-12-25, with version 0.12.0, on a PC with Docker,
+QEMU/KVM and libvirt, on the Debian base. Every number and every picture
+comes from that day, but the times of the builds from nothing (`NO_CACHE=1`),
+which are of 0.7.1, and three pictures: the lock screen (0.8.0) and the two
+of libvirt at the end.
 
 The pictures are not taken by hand: `make tour` boots the profile, presses
 keys through the QEMU monitor as a person would on the keyboard, and saves
@@ -18,9 +19,9 @@ layout and the shortcuts work.
 
 | Profile | Kernel | Packages | Root filesystem |
 |---|---|---|---|
-| `shell` | 6.12 cloud | 226 | 426 MB |
-| `desktop` | 6.12 generic | 729 | 1.6 GB |
-| `dms` | 6.12 generic | 773 | 1.9 GB |
+| `shell` | 6.12 cloud | 227 | 426 MB |
+| `desktop` | 6.12 generic | 730 | 1.6 GB |
+| `dms` | 6.12 generic | 813 | 1.9 GB |
 
 Each build leaves `disk.img` (4 GB, sparse), `vmlinuz` and `initrd.img` in
 `out/<profile>/`.
@@ -28,18 +29,18 @@ Each build leaves `disk.img` (4 GB, sparse), `vmlinuz` and `initrd.img` in
 ## 2. Measure the boot
 
     make boot-time PROFILE=shell
-    Startup finished in 1.510s (kernel) + 1.034s (userspace) = 2.544s
-    OK: 2544 ms, budget 3500 ms
+    Startup finished in 1.448s (kernel) + 1.056s (userspace) = 2.505s
+    OK: 2505 ms, budget 3500 ms
 
     make boot-time PROFILE=desktop
-    Startup finished in 1.779s (kernel) + 1.494s (userspace) = 3.274s
-    session ready 3.94 s after the kernel started
-    OK: 3940 ms, budget 4500 ms
+    Startup finished in 1.625s (kernel) + 1.482s (userspace) = 3.108s
+    session ready 3.86 s after the kernel started
+    OK: 3860 ms, budget 4500 ms
 
     make boot-time PROFILE=dms
-    Startup finished in 1.919s (kernel) + 1.865s (userspace) = 3.784s
-    session ready 10.27 s after the kernel started
-    OK: 10270 ms, budget 13000 ms
+    Startup finished in 1.842s (kernel) + 2.103s (userspace) = 3.946s
+    session ready 10.55 s after the kernel started
+    OK: 10550 ms, budget 13000 ms
 
 For `dms` "ready" means the shell's service has started: the wallpaper and
 the bar are on the screen by then, the dock comes out right after.
