@@ -804,10 +804,11 @@ The GRUB of the ISO is not signed: Secure Boot must be off (Ventoy has its
 own way around that).
 
 **Published by GitHub Actions.** `.github/workflows/iso.yml` runs on a tag
-`v*` that matches `VERSION`: it builds the ISO of every profile, runs
-`iso-test.sh` on the shell one and attaches the ISOs and their `.sha256` to
-the release of the tag, with `docs/RELEASE.md` as its text. So the ISO
-people download is built from the public code, not on someone's PC.
+`v*` that matches `VERSION`: it builds the ISO of every profile, starts,
+installs and updates each in QEMU, and only if all three pass attaches the
+ISOs, their `.sha256` and the packages to the release of the tag, with
+`docs/RELEASE.md` as its text. So the ISO people download is built from the
+public code, not on someone's PC. All the steps: "Publishing a version".
 
 ## Installing on a disk
 
@@ -956,6 +957,57 @@ firmware (five packages, `iso/Dockerfile.system`). Not done yet:
 - tests on other hardware: NVMe, eMMC, a disk with systems on it;
 - encryption, keeping other systems on the disk, a user other than the one
   of the image.
+
+## Publishing a version
+
+A push to `main` publishes the code and nothing else: the release on GitHub
+is born from the **tag**, the packages reach APT **by hand**. 0.10 and 0.11
+were on `main` and on the author's disk while the last release was still
+0.9.0, and nothing said so. The steps, in order:
+
+1. **The number and the words.** `VERSION`; "Where it stands" in
+   `README.md`; `docs/RELEASE.md`, which becomes the text of the release:
+   what is new, and from which version one can update. For Arch, the last
+   Notepad and Commander in `rootfs/bases/arch/apps.list`.
+2. **Tests here**, for what the Action cannot do (it has no 3D and makes no
+   disk files):
+
+       make build PROFILE=dms && make boot-time PROFILE=dms
+       make iso PROFILE=dms && make install-test PROFILE=dms
+       make vhd PROFILE=dms BASE=debian && make vhd-test PROFILE=dms BASE=debian
+
+   and the last line again with `BASE=ubuntu` and `BASE=arch`.
+3. **A real PC.** The three disk files on the Ventoy disk: each written over
+   the old one, then read back and compared (`cmp`). Started, and looked at:
+   screen, network, sound, first questions, what is new. What was not tried
+   is said in the release.
+4. **Commit, push, tag.** The tag is `v` and what `VERSION` says, or the
+   Action refuses it:
+
+       git push origin main
+       git tag "v$(cat VERSION)" && git push origin "v$(cat VERSION)"
+
+5. **Wait for the Action** (`gh run watch`). Three profiles green, or no
+   release at all. Then look at it: three ISOs, three `.sha256`, three
+   packages.
+
+       gh release view "v$(cat VERSION)"
+
+6. **APT.** The packages of the release, not some built here, go to the
+   repository ("Your own package repository"). The author's:
+
+       gh release download "v$(cat VERSION)" -p '*.deb' -D out/release
+       push-package.sh out/release/*_"$(cat VERSION)"_amd64.deb
+
+   Then `sudo apt update && sudo apt upgrade` in a system installed with the
+   version before: this is how everyone else gets it.
+7. **Write down where things stand**: what is published, what is only on
+   `main`, what was not tried.
+
+If step 3 has to wait, the version stays without a tag, and step 7 says so.
+
+Ubuntu and Arch are disk files only: they are in no release, and their fixes
+come by making the disk again.
 
 ## Pictures that are also a test
 
