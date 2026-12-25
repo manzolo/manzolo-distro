@@ -20,7 +20,7 @@ jobs:
       matrix:
         profile: [shell, desktop, dms]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: The tag is the version
         if: startsWith(github.ref, 'refs/tags/v')
@@ -50,7 +50,7 @@ jobs:
       - name: The package of our own files
         run: PACKAGE_TO=out/${{ matrix.profile }}/iso make build PROFILE=${{ matrix.profile }}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.profile }}
           path: |
@@ -65,8 +65,8 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           path: files
           merge-multiple: true
