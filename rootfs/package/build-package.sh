@@ -100,8 +100,10 @@ esac
 # program asks lsb_release for it, which here knows of no such distro.
 origins="    \"origin=Debian,codename=$codename,label=Debian\";
     \"origin=Debian,codename=$codename-security,label=Debian-Security\";"
+# On Ubuntu the browser comes from Mozilla: a browser does not wait.
 [ "${BASE:-debian}" != ubuntu ] || origins="    \"origin=Ubuntu,archive=$codename\";
-    \"origin=Ubuntu,archive=$codename-security\";"
+    \"origin=Ubuntu,archive=$codename-security\";
+    \"site=packages.mozilla.org\";"
 mkdir -p "$pkg/etc/apt/apt.conf.d"
 cat > "$pkg/etc/apt/apt.conf.d/52distro-updates" <<END
 // What unattended-upgrades puts in by itself: everything else (the author's

@@ -53,7 +53,8 @@ and [Italian](https://github.com/manzolo/manzolo-distro/releases/download/videos
   and a small GTK program, about 1.6 MB), and the author's two-panel file
   manager, [Manzolo Commander](https://github.com/manzolo/manzolo-commander),
   with the wastebasket, USB sticks and a small player for songs and videos
-  in its preview (mp4 and H.264 included).
+  in its preview (mp4 and H.264 included). In a terminal the same two
+  panels are `mcommander`; `nano` is the editor there, in every profile.
 - It looks after itself: Debian's security updates go in on their own once a
   day, the clock follows the network, a firewall lets nobody in
   (a line in `/etc/nftables.d` opens a door), and a compressed swap in

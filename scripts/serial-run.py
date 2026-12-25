@@ -69,7 +69,17 @@ if ok:
     os.write(fd, command.encode() + b'; echo "RUN-""DONE"\n')
     ok = wait_for(b"RUN-DONE", 600)
     os.write(fd, b"sudo poweroff\n")
-    wait_for(b"\x00never\x00", 60)
+    # The system must go down by itself: a disk taken away from a running
+    # one is not a disk to hand out.
+    down = False
+    end = time.time() + 90
+    while time.time() < end and not down:
+        wait_for(b"\x00never\x00", 1)
+        down = os.waitpid(pid, os.WNOHANG)[0] == pid
+    if not down:
+        seen += b"\nPOWEROFF-NOT-DONE\n"
+        sys.stderr.write("serial-run: the system did not power off\n")
+        ok = False
 try:
     os.kill(pid, 15)
 except ProcessLookupError:

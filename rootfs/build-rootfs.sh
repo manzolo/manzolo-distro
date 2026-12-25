@@ -18,8 +18,10 @@ else
 #    are put in again to get theirs.
 lang=$(echo "$DISTRO_LANG" | cut -d_ -f1 | cut -d. -f1)
 apt-get update
-# Ubuntu's image has a user, where the first one goes, and is weeks old.
-if [ "$BASE" = ubuntu ]; then userdel --remove ubuntu 2> /dev/null; apt-get upgrade -y; fi
+# Ubuntu's image has a user, where the first one goes. Either image can be
+# weeks old: what is in it already is brought up to date as well.
+if [ "$BASE" = ubuntu ]; then userdel --remove ubuntu 2> /dev/null; fi
+apt-get upgrade -y
 if [ "$DISTRO_LANG" != C.UTF-8 ]; then
     printf 'path-include=/usr/share/locale/%s/*\n' "$lang" "${DISTRO_LANG%%.*}" \
         > /etc/dpkg/dpkg.cfg.d/zz-distro-language

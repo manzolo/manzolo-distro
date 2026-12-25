@@ -572,7 +572,7 @@ firewall and the settings come from the same folders. What differs is in
 | Kernel (2026-12-25) | 6.12 | 7.0 | 7.3 |
 | DankMaterialShell | 2.1, development | 2.1, development | 2.2, stable |
 | Firefox | ESR | current | current |
-| Updates | security, by themselves | security, by themselves | by hand: `sudo pacman -Syu` |
+| Updates | security, by themselves | security and Firefox, by themselves | by hand: `sudo pacman -Syu` |
 | Our own files | `apt upgrade` | nowhere yet | nowhere yet |
 
 Found by starting them, not by reading: on Arch the unit of nftables ends at

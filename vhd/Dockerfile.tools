@@ -2,6 +2,9 @@
 # vtoyboot (what lets Ventoy boot a Linux that lives in a disk file).
 FROM debian:trixie-slim
 ARG VTOYBOOT_VERSION=1.0.36
+# What that release was when it was chosen: a file put in its place under
+# the same name is refused.
+ARG VTOYBOOT_SHA256=e0fd493014b57f2c72c7b1b45c53b3e7cd3b746fedee5a9f20b057811168267e
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       grub-efi-amd64-bin grub-common mtools dosfstools fdisk e2fsprogs passwd \
@@ -10,6 +13,7 @@ RUN apt-get update \
 # The release is an ISO with a tarball inside.
 RUN wget -q -O /tmp/vtoyboot.iso \
       "https://github.com/ventoy/vtoyboot/releases/download/v${VTOYBOOT_VERSION}/vtoyboot-${VTOYBOOT_VERSION}.iso" \
+ && echo "${VTOYBOOT_SHA256}  /tmp/vtoyboot.iso" | sha256sum -c - \
  && mkdir -p /tmp/iso /extra/opt/vtoyboot \
  && bsdtar -xf /tmp/vtoyboot.iso -C /tmp/iso \
  && tar -xzf /tmp/iso/vtoyboot-*.tar.gz -C /extra/opt/vtoyboot --strip-components=1 \
