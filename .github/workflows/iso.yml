@@ -14,7 +14,10 @@ permissions:
 
 jobs:
   iso:
-    runs-on: ubuntu-26.04
+    # Not 26.04 yet: on GitHub's machine a guest with UEFI stops right after
+    # the menu, one start in five (2026-12-25: 21 of 112; none of 28 on 24.04,
+    # none of 40 on a real PC with the same QEMU and OVMF as 26.04).
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:

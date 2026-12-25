@@ -1137,8 +1137,10 @@ The tour writes into the disk image: build it again afterwards.
   NVIDIA card (RTX 3080, nouveau) the start is still black, while the
   power-off screen is there. The journal of Ubuntu and Arch says that
   plymouth starts on simpledrm, that nouveau takes the screen 1 to 3 seconds
-  later and needs 2 more, and that plymouth has already ended by then. Why
-  the logo is not seen before that is not known yet.
+  later and needs 2 more, and that plymouth has already ended by then. On
+  Debian nouveau is ready first, but the logo has 0.7 seconds before the
+  system is up, right when the screen changes resolution: most likely the
+  monitor is still black. Not proved.
 
 ## Not there yet
 

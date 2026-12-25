@@ -34,9 +34,8 @@ first start.
 **Known, not solved yet.** On a PC with an NVIDIA RTX 3080 the screen stays
 black while the system starts, until the first window: the boot screen with
 the name is not seen there (at power off it is). In a virtual machine it is.
-Of this version only the disk files on Ubuntu and Arch were started on that
-PC: the Debian one, and the ISOs below, only in virtual machines (0.9.0, on
-Debian, did run there).
+The disk files of the three bases were started on that PC; the ISOs of this
+release only in virtual machines.
 
 **Already installed 0.8.0 or 0.9.0?** Nothing to install again: get the package of
 your profile once (`shell`, `desktop` or `dms`), then `apt upgrade` does it.
