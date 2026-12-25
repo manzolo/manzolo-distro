@@ -105,3 +105,8 @@ json-glib
 # these two answer (without them its battery widget stays empty).
 upower
 power-profiles-daemon
+
+# The place to look for programs and install them: GNOME Software with
+# Flathub (here it shows the Flatpak ones; the system is pacman's).
+gnome-software
+flatpak

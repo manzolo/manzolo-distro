@@ -538,6 +538,21 @@ answers `no surface`). So `make screenshot` asks the guest to take the
 picture itself (`niri msg action screenshot-screen`) and then reads the file
 straight out of the disk image with `debugfs`, without mounting it.
 
+### A place to look for programs
+
+The dms profile has GNOME Software. Flathub is among its sources from the
+start: the remote is a file of the overlay (`/etc/flatpak/remotes.d/`), and
+the build stops if the finished system does not list it. On Debian and Ubuntu
+it shows the packages of the system too, for which three packages that are
+only "recommended" have to be named in the list (`gnome-software-plugin-deb`,
+`packagekit`, `appstream`). On Arch it shows Flathub only: the system is
+`pacman`'s.
+
+One thing to know when trying it: started from a serial console or over SSH,
+it stays empty ("DeployAppstream not allowed for user"), as only the person
+at the screen may refresh the catalogue. `niri msg action spawn -- gnome-software`
+starts it as a click would.
+
 ## Debian, Ubuntu or Arch underneath
 
 The `dms` profile can stand on another system: the same desktop, the same

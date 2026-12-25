@@ -10,7 +10,7 @@ ISO for BIOS and UEFI.
 **Want to build your own?** Read [docs/HOWTO.md](docs/HOWTO.md): it explains
 every piece and what to change.
 
-## Where it stands (0.11.0, 2026-12-25)
+## Where it stands (0.11.1, 2026-12-25)
 
 Debian 13 (trixie) base, three profiles to choose from at build time:
 

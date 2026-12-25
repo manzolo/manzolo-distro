@@ -221,3 +221,11 @@ if [ -x /usr/sbin/plymouthd ]; then
         *) lsinitramfs "$(ls /boot/initrd.img-* | tail -n 1)" ;;
     esac | grep -q plymouth/themes/manzolo/manzolo.script || { echo "no boot screen in the initramfs" >&2; exit 1; }
 fi
+
+# 8. Programs from Flathub (a profile that installs flatpak): the remote is a
+#    file of the overlay, and the repository of the system is made here, as
+#    the person at the screen cannot make it and would see no remote at all.
+if command -v flatpak > /dev/null; then
+    flatpak remotes --system --columns=name | grep -qx flathub || { echo "no Flathub among the remotes" >&2; exit 1; }
+    [ -d /var/lib/flatpak/repo ] || { echo "no Flatpak repository of the system" >&2; exit 1; }
+fi

@@ -115,3 +115,15 @@ libjson-glib-1.0-0
 # these two answer (without them its battery widget stays empty).
 upower
 power-profiles-daemon
+
+# The place to look for programs and install them: GNOME Software, with the
+# packages of the system and those of Flathub (the remote is in
+# /etc/flatpak/remotes.d, from our overlay).
+gnome-software
+gnome-software-plugin-flatpak
+flatpak
+# the packages of the system in it: only recommended, so named here, and
+# appstream has apt fetch their names, pictures and descriptions
+gnome-software-plugin-deb
+packagekit
+appstream
