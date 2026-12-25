@@ -445,6 +445,15 @@ static char *system_name(void)
     return name ? name : g_strdup(g_get_host_name());
 }
 
+/* What follows the name in PRETTY_NAME: "0.12.0", or "0.12.0 (Ubuntu)".
+ * NULL when there is nothing, or when it is another name. */
+static char *version_after(const char *name, const char *pretty)
+{
+    size_t n = name ? strlen(name) : 0;
+    if (!n || !pretty || strncmp(pretty, name, n) || pretty[n] != ' ' || !pretty[n + 1]) return NULL;
+    return g_strdup(pretty + n + 1);
+}
+
 static void build_window(void)
 {
     load_style();
@@ -483,10 +492,22 @@ static void build_window(void)
     }
     char *name = system_name();
     GtkWidget *sl = gtk_label_new(name);
-    g_free(name);
     gtk_widget_set_name(sl, "system");
     gtk_style_context_add_class(gtk_widget_get_style_context(sl), "system");
-    gtk_box_pack_start(GTK_BOX(card), sl, FALSE, FALSE, 0);
+    GtkWidget *who = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+    gtk_box_pack_start(GTK_BOX(card), who, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(who), sl, FALSE, FALSE, 0);
+    char *pretty = g_get_os_info(G_OS_INFO_KEY_PRETTY_NAME);
+    char *version = version_after(name, pretty);
+    if (version) {
+        GtkWidget *vl = gtk_label_new(version);
+        gtk_widget_set_name(vl, "version");
+        gtk_style_context_add_class(gtk_widget_get_style_context(vl), "version");
+        gtk_box_pack_start(GTK_BOX(who), vl, FALSE, FALSE, 0);
+    }
+    g_free(version);
+    g_free(pretty);
+    g_free(name);
 
     GPtrArray *labels = g_ptr_array_new_with_free_func(g_free);
     app.names = g_ptr_array_new_with_free_func(g_free);

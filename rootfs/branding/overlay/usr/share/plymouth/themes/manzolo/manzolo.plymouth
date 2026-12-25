@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=Manzolo
-Description=The logo of Manzolo Distro and a spinner; Esc shows the messages
+Description=The logo, the name and the version, and a spinner; Esc shows the messages
 ModuleName=script
 
 [script]

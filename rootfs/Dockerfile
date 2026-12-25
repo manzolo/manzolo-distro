@@ -60,6 +60,7 @@ RUN /branding/test-look.sh \
 FROM look AS package
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends jq tzdata \
+      fonts-inter-variable python3-gi-cairo gir1.2-pango-1.0 \
  && rm -rf /var/lib/apt/lists/*
 ARG PROFILE=shell
 ARG BASE=debian

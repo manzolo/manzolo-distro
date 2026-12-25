@@ -453,7 +453,11 @@ static void build_window(const char *keyboard)
         g_object_unref(pb);
     }
     char *name = g_get_os_info(G_OS_INFO_KEY_NAME);
-    GtkWidget *title = gtk_label_new(name ? name : T("Welcome", "Benvenuto"));
+    char *version = g_get_os_info(G_OS_INFO_KEY_VERSION_ID);
+    char *both = name && version ? g_strdup_printf("%s %s", name, version) : NULL;
+    GtkWidget *title = gtk_label_new(both ? both : name ? name : T("Welcome", "Benvenuto"));
+    g_free(both);
+    g_free(version);
     g_free(name);
     gtk_style_context_add_class(gtk_widget_get_style_context(title), "system");
     gtk_box_pack_start(GTK_BOX(card), title, FALSE, FALSE, 0);

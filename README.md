@@ -1,4 +1,4 @@
-# Manzolo Distro
+# Manzolo OS
 
 A very small Debian-based system that boots fast and carries nothing it does
 not need, and the notes on how it is made, so that you can make your own.
@@ -10,7 +10,7 @@ ISO for BIOS and UEFI.
 **Want to build your own?** Read [docs/HOWTO.md](docs/HOWTO.md): it explains
 every piece and what to change.
 
-## Where it stands (0.11.1, 2026-12-25)
+## Where it stands (0.12.0, 2026-12-25)
 
 Debian 13 (trixie) base, three profiles to choose from at build time:
 
@@ -33,7 +33,7 @@ round from nothing, with the times and a picture of every phase.
 
 ### Installing it on a PC (video, 83 s)
 
-[![Installing Manzolo Distro: the live ISO, the installer, the login window at the first start from the disk](docs/video/install-poster.jpg)](https://github.com/manzolo/manzolo-distro/releases/download/videos-2/manzolo-distro-install.en.mp4)
+[![Installing Manzolo OS: the live ISO, the installer, the login window at the first start from the disk](docs/video/install-poster.jpg)](https://github.com/manzolo/manzolo-distro/releases/download/videos-2/manzolo-distro-install.en.mp4)
 
 From the live ISO, the "Install to disk" icon in the dock: choose the disk,
 a name and a password, confirm, and the system is copied; switched off and

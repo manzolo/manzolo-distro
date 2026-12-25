@@ -163,7 +163,7 @@ for i in "${!online[@]}"; do [[ ${online[$i]} != none || ${online[$((i-1))]} != 
 # the next menu would wait 30 seconds.)
 state='echo "SPLASH=$(grep -c "quiet splash" /proc/cmdline)"; echo "NAME=$(. /etc/os-release; echo $ID)"
 echo test-secret | sudo -S -p "" true
-echo "MENU=$(sudo grep -c "^menuentry .Manzolo Distro" /boot/grub/grub.cfg)"
+echo "MENU=$(sudo grep -c "^menuentry .$(. /etc/os-release; echo "$NAME $VERSION_ID")" /boot/grub/grub.cfg)"
 echo "KERNELS=$(sudo grep -c "menuentry .*with Linux [0-9.]*+deb[0-9.]*-amd64. " /boot/grub/grub.cfg)"
 echo "WAIT=$(sudo sed -n "s/^    set timeout=\([0-9]*\)$/\1/p" /boot/grub/grub.cfg | tail -n 1)"
 echo "STATE=$(systemctl is-system-running --wait)"

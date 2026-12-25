@@ -300,6 +300,17 @@ int main(int argc, char **argv)
         GtkWidget *sys = named(app.window, "system");
         char *os = g_get_os_info(G_OS_INFO_KEY_NAME);
         CHECK(sys && !strcmp(gtk_label_get_text(GTK_LABEL(sys)), os), "the name of the system over the user");
+        char *after = version_after("Manzolo OS", "Manzolo OS 0.12.0 (Ubuntu)");
+        CHECK(!g_strcmp0(after, "0.12.0 (Ubuntu)"), "the version is what follows the name");
+        g_free(after);
+        CHECK(!version_after("Manzolo OS", "Manzolo OSX 1") && !version_after("Manzolo OS", "Manzolo OS")
+              && !version_after("Manzolo OS", NULL), "another name, or no version: nothing");
+        char *pretty = g_get_os_info(G_OS_INFO_KEY_PRETTY_NAME);
+        after = version_after(os, pretty);
+        GtkWidget *ver = named(app.window, "version");
+        CHECK(after && ver && !strcmp(gtk_label_get_text(GTK_LABEL(ver)), after), "and it is under the name");
+        g_free(after);
+        g_free(pretty);
         g_free(os);
         CHECK(gtk_button_get_image(GTK_BUTTON(named(app.window, "reboot"))) != NULL, "Restart with its picture");
         CHECK(!gtk_button_get_image(GTK_BUTTON(named(app.window, "poweroff"))),

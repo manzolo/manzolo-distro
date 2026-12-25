@@ -29,10 +29,10 @@ W, H = 1280, 720
 DISPLAY = ":93"
 HOSTNAME, PASSWORD, USER = "manzolobox", "demo", "manzolo"
 
-TITLE = {"it": "Installare Manzolo Distro", "en": "Installing Manzolo Distro"}
+TITLE = {"it": "Installare Manzolo OS", "en": "Installing Manzolo OS"}
 CUES = [
-    ("live", "Manzolo Distro, avviata dalla ISO in una macchina virtuale con un disco vuoto",
-             "Manzolo Distro, started from the ISO in a virtual machine with an empty disk"),
+    ("live", "Manzolo OS, avviata dalla ISO in una macchina virtuale con un disco vuoto",
+             "Manzolo OS, started from the ISO in a virtual machine with an empty disk"),
     ("icon", "Per installarla sul disco c'è un'icona nel dock",
              "To install it on the disk there is an icon in the dock"),
     ("disks", "L'installatore mostra i dischi: quello da cui è partita non viene mai proposto",

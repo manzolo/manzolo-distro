@@ -1,4 +1,4 @@
-Live ISOs of Manzolo Distro, built by GitHub Actions from this tag: the code
+Live ISOs of Manzolo OS (Manzolo Distro until 0.11), built by GitHub Actions from this tag: the code
 you can read in the repository is what is inside.
 
 | File | What it is |
@@ -23,7 +23,15 @@ starts on BIOS and UEFI (Secure Boot off) and asks for that password.
 from the stick and run `sudo distro-install --repair`. The guide is in the
 list of the programs, "When something is wrong" (`distro-help`).
 
-**Already installed 0.8.0?** Nothing to install again: get the package of
+**New since 0.9.0.** The name: Manzolo Distro is now Manzolo OS, written with
+its version when it starts, in the boot menu and in the login window (the
+packages keep their names). In `dms`: the speed of the network in the bar,
+GNOME Software with Flathub. `mcommander`, the two panels in a terminal, in
+the graphical profiles. Disk files for Ventoy, which one builds oneself,
+exist on Ubuntu and Arch too and ask for keyboard, name and password at the
+first start.
+
+**Already installed 0.8.0 or 0.9.0?** Nothing to install again: get the package of
 your profile once (`shell`, `desktop` or `dms`), then `apt upgrade` does it.
 
     sudo apt update && sudo apt install manzolo-distro-desktop

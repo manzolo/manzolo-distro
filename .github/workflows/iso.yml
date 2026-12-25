@@ -77,5 +77,5 @@ jobs:
           test "$(find files -name '*.iso' | wc -l)" = 3
           test "$(find files -name '*.deb' | wc -l)" = 3
           (cd files && sha256sum -c ./*.sha256)
-          gh release create "$GITHUB_REF_NAME" --title "Manzolo Distro ${GITHUB_REF_NAME#v}" \
+          gh release create "$GITHUB_REF_NAME" --title "Manzolo OS ${GITHUB_REF_NAME#v}" \
             --notes-file docs/RELEASE.md files/*

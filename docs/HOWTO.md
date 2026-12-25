@@ -1,6 +1,6 @@
 # How to make your own small distro
 
-This is the path followed to build Manzolo Distro, written so that you can
+This is the path followed to build Manzolo OS, written so that you can
 repeat it with your own name on it. It only describes what has actually been
 built and measured; it grows with the project.
 
@@ -227,6 +227,12 @@ How it gets around:
   gets English; a new one is thirteen lines;
 - `rootfs/branding/overlay/` holds what every graphical profile shares: the
   settings of the GTK programs, the login window, the boot screen;
+- the name and the version on the boot screen are a picture, `name.png`,
+  written by `make-name.sh` from `distro.conf` and `VERSION`: plymouth can
+  write by itself, but wants a font and its library in the initramfs. On an
+  installed system it changes with the package (`update-initramfs`); in a
+  disk file for Ventoy the initramfs stays as it is, and so does the number
+  on that screen, until the disk is made again;
 - the GTK theme, "Distro", is GTK's own with one colour changed.
   Adwaita paints what is selected or focused with a single blue and its
   shades, some forty colours of one hue: `gtk-theme.py` takes the CSS from
@@ -1092,6 +1098,12 @@ The tour writes into the disk image: build it again afterwards.
   `--no-install-recommends`, the panel of `dms` was there and could not join
   any Wi-Fi network. Two radios made by the kernel (`mac80211_hwsim`), one
   of them an access point, try it without hardware.
+
+- **Arch started without its boot screen**, and nothing failed: the picture
+  was in the initramfs, the driver of the video card was not, and plymouth
+  waited for it until the desktop came. `UseSimpledrm=1` in `plymouthd.conf`
+  lets it draw on the screen of the firmware. Seen only by photographing the
+  start five times a second.
 
 ## Not there yet
 

@@ -55,6 +55,7 @@ if [ -n "$graphical" ]; then
     # keyboard (@KEYBOARD@).
     cp -a /made/. "$pkg/"
     install -m 644 /branding/icon.png "$pkg/usr/share/plymouth/themes/manzolo/logo.png"
+    /branding/make-name.sh "$DISTRO_NAME" "$DISTRO_VERSION" "$pkg/usr/share/plymouth/themes/manzolo/name.png"
     LOOK_KEYBOARD="$DISTRO_KEYBOARD" /branding/apply-look.sh "$pkg" /branding/overlay /profile/overlay
     # The second theme (distro-theme): the few files that a program finds by
     # the name of the theme, filled in with the other accent.

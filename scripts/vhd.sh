@@ -15,7 +15,7 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 size_mb=${VHD_SIZE_MB:-32768}
 version=$(cat "$here/VERSION")
 # the line of the boot menu
-title=$DISTRO_NAME
+title="$DISTRO_NAME $version"
 [[ $base == debian ]] || title+=" ($(. "$here/rootfs/bases/$base/base.conf" && echo "$BASE_NAME"))"
 out="$out/vhd"
 target="$out/$DISTRO_ID-$flavour.vhd.vtoy"

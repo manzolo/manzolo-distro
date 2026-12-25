@@ -1,13 +1,16 @@
-# The boot and shutdown screen of Manzolo Distro: the logo in the middle, a
-# spinner under it, on the colour of the login window and of the bar. Esc
+# The boot and shutdown screen of Manzolo OS: the logo in the middle, the
+# name and the version under it, then a spinner, on the colour of the login window and of the bar. Esc
 # (plymouthd's own key) swaps to the messages of the kernel and of systemd,
 # and back. Filled in from branding/look.conf; spinner.png is made from
-# branding/pictures/spinner.svg.in by make-look.sh.
+# branding/pictures/spinner.svg.in by make-look.sh, name.png by
+# make-name.sh: letters would want a font in the initramfs.
 Window.SetBackgroundTopColor(@BG_UNIT@);
 Window.SetBackgroundBottomColor(@BG_UNIT@);
 
 logo.image = Image("logo.png");
 logo.sprite = Sprite(logo.image);
+name.image = Image("name.png");
+name.sprite = Sprite(name.image);
 spinner.image = Image("spinner.png");
 spinner.sprite = Sprite(spinner.image);
 angle = 0;
@@ -16,7 +19,9 @@ fun place() {
     cx = Window.GetX() + Window.GetWidth() / 2;
     cy = Window.GetY() + Window.GetHeight() / 2;
     logo.sprite.SetPosition(cx - logo.image.GetWidth() / 2, cy - logo.image.GetHeight() / 2 - 30, 1);
-    spinner.sprite.SetPosition(cx - spinner.image.GetWidth() / 2, cy + logo.image.GetHeight() / 2 + 10, 1);
+    under = cy + logo.image.GetHeight() / 2 - 14;
+    name.sprite.SetPosition(cx - name.image.GetWidth() / 2, under, 1);
+    spinner.sprite.SetPosition(cx - spinner.image.GetWidth() / 2, under + name.image.GetHeight() + 20, 1);
 }
 
 fun refresh() {

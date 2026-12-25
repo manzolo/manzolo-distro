@@ -209,6 +209,10 @@ fi
 if [ -x /usr/sbin/plymouthd ]; then
     if command -v plymouth-set-default-theme > /dev/null; then
         plymouth-set-default-theme manzolo
+        # On Arch the driver of the video card is not in the initramfs, and
+        # plymouth waited for one that came when the desktop was starting: it
+        # may draw on the screen the firmware left.
+        if [ "$BASE" = arch ]; then echo UseSimpledrm=1 >> /etc/plymouth/plymouthd.conf; fi
     else    # Ubuntu: the theme is an alternative, as the editor
         theme=/usr/share/plymouth/themes
         update-alternatives --install $theme/default.plymouth default.plymouth $theme/manzolo/manzolo.plymouth 200
