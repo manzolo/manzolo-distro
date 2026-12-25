@@ -1,0 +1,37 @@
+#!/bin/sh
+# Run by distro-session before the desktop, while /etc/distro/first-run is
+# there: the window of the first choices (distro-first-run), alone on the
+# screen inside cage, as the login window is. Software rendering: it works
+# on any video card, also where the desktop will not.
+#
+# cage has one keyboard layout for its whole life. When another one is chosen
+# the window ends leaving "again" next to its answers, and both are started
+# once more with that layout: the password is typed with the keyboard that
+# will be the system's.
+#
+# It never keeps anybody out: if the window cannot open, or ends without an
+# answer, the desktop starts all the same and the questions come back at the
+# next login.
+mark=/etc/distro/first-run
+[ -e "$mark" ] || exit 0
+[ -x /usr/local/bin/distro-first-run ] || exit 0
+state=${XDG_RUNTIME_DIR:-/tmp}/distro-first-run
+[ -r /etc/default/keyboard ] && . /etc/default/keyboard
+layout=${XKBLAYOUT:-us}
+rm -f "$state" "$state.again"
+while [ -e "$mark" ]; do
+    DISTRO_FIRST_RUN_STATE=$state XKB_DEFAULT_LAYOUT=$layout WLR_RENDERER=pixman \
+        cage -d -s -- /usr/local/bin/distro-first-run --keyboard "$layout"
+    [ -e "$state.again" ] || break
+    rm -f "$state.again"
+    chosen=$(sed -n 's/^keyboard=//p' "$state" | head -n 1)
+    case "$chosen" in
+        ""|*[!a-z0-9_]*) break ;;
+    esac
+    layout=$chosen
+done
+rm -f "$state" "$state.again"
+if [ -e "$mark" ]; then
+    systemd-cat -t distro-first-run echo "the first choices were not made: asked again at the next login" 2> /dev/null
+fi
+exit 0

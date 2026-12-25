@@ -1,0 +1,95 @@
+#!/bin/sh
+# distro-first-run-apply: makes the answers of the first start true. Run by
+# root (the window of distro-first-run, through sudo), once: it works only
+# while /etc/distro/first-run is there, and takes it away at the end,
+# together with the permission to run it without a password.
+#
+# The answers are read from the standard input, one per line:
+#   keyboard=it          a layout of xkb
+#   timezone=Europe/Rome
+#   hostname=my-pc
+#   autologin=no         "no": the PC asks for the password when it starts
+#   password=...         the rest of the line, as it is; never an argument
+# All of them are checked before anything is written.
+set -eu
+mark=/etc/distro/first-run
+fail() { echo "distro-first-run-apply: $*" >&2; exit 1; }
+[ "$(id -u)" = 0 ] || fail "run by root"
+[ -e "$mark" ] || fail "the first choices were made already (distro-password changes the password)"
+
+keyboard="" timezone="" hostname="" autologin="" password=""
+while IFS= read -r line; do
+    case "$line" in
+        keyboard=*) keyboard=${line#keyboard=} ;;
+        timezone=*) timezone=${line#timezone=} ;;
+        hostname=*) hostname=${line#hostname=} ;;
+        autologin=*) autologin=${line#autologin=} ;;
+        password=*) password=${line#password=} ;;
+        "") ;;
+        *) fail "an answer nobody asked for" ;;
+    esac
+done
+
+user=$(awk -F: '$3 == 1000 { print $1 }' /etc/passwd)
+[ -n "$user" ] || fail "the system has no user to give a password to"
+home=$(awk -F: '$3 == 1000 { print $6 }' /etc/passwd)
+
+echo "$keyboard" | grep -Eq '^[a-z][a-z0-9_]{1,15}$' || fail "not a keyboard layout: $keyboard"
+list=/usr/share/X11/xkb/rules/base.lst
+if [ -r "$list" ]; then
+    awk -v want="$keyboard" '/^!/ { inside = ($2 == "layout") } inside && $1 == want { found = 1 } END { exit !found }' "$list" \
+        || fail "xkb has no layout «$keyboard»"
+fi
+echo "$timezone" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9/_+-]*$' || fail "not a time zone: $timezone"
+case "$timezone" in *..*) fail "not a time zone: $timezone" ;; esac
+[ -f "/usr/share/zoneinfo/$timezone" ] || fail "no time zone «$timezone»"
+echo "$hostname" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$' || fail "not a valid name for a PC: $hostname"
+case "$autologin" in yes|no) ;; *) fail "autologin is yes or no" ;; esac
+[ -n "$password" ] || fail "the password cannot be empty"
+
+# ---- from here on, things are written --------------------------------------
+
+# The password first: if it is refused, nothing else has changed.
+printf '%s:%s\n' "$user" "$password" | chpasswd || fail "the password was refused"
+password=""
+
+# The keyboard: the login window and the text console (/etc/default/keyboard),
+# the programs started from a login (profile.d), the desktop of this person
+# and of the ones to come.
+if [ -f /etc/default/keyboard ]; then
+    sed -i -e "s/^XKBLAYOUT=.*/XKBLAYOUT=$keyboard/" -e 's/^XKBVARIANT=.*/XKBVARIANT=""/' /etc/default/keyboard
+else
+    printf '%s\n' 'XKBMODEL=pc105' "XKBLAYOUT=$keyboard" 'XKBVARIANT=""' 'XKBOPTIONS=""' 'BACKSPACE=guess' > /etc/default/keyboard
+fi
+echo "export XKB_DEFAULT_LAYOUT=$keyboard" > /etc/profile.d/keyboard.sh
+if command -v setupcon > /dev/null; then setupcon --force --save-only 2> /dev/null || true; fi
+# Arch: the console has maps of its own, with names that are not always xkb's.
+if [ -f /etc/vconsole.conf ] && [ -n "$(find /usr/share/kbd/keymaps -name "$keyboard.map.gz" 2> /dev/null | head -n 1)" ]; then
+    sed -i "s/^KEYMAP=.*/KEYMAP=$keyboard/" /etc/vconsole.conf
+fi
+for folder in "$home" /etc/skel; do
+    file=$folder/.config/niri/config.kdl
+    [ -f "$file" ] || continue
+    owner=$(stat -c %u:%g "$file")
+    sed -i --follow-symlinks "s/^\([[:space:]]*layout[[:space:]]*\)\"[^\"]*\"/\1\"$keyboard\"/" "$file"
+    chown "$owner" "$file"
+done
+
+ln -sf "/usr/share/zoneinfo/$timezone" /etc/localtime
+echo "$timezone" > /etc/timezone
+
+old=$(cat /etc/hostname 2> /dev/null || true)
+echo "$hostname" > /etc/hostname
+# (written in place: in a container /etc/hosts cannot be replaced)
+hosts_file=${DISTRO_FIRST_RUN_HOSTS:-/etc/hosts}
+hosts=$(grep -v '^127\.0\.1\.1[[:space:]]' "$hosts_file" || true)
+printf '%s\n' "$hosts" "127.0.1.1 $hostname" > "$hosts_file"
+if [ "$old" != "$hostname" ]; then
+    (echo "$hostname" > /proc/sys/kernel/hostname) 2> /dev/null || true
+fi
+
+[ "$autologin" = yes ] || distro-login-asks
+
+# The last ones: from here on sudo asks, and this program does nothing.
+rm -f /etc/sudoers.d/distro-user /etc/sudoers.d/distro-first-run "$mark"
+echo FIRST-RUN-DONE

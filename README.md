@@ -10,7 +10,7 @@ ISO for BIOS and UEFI.
 **Want to build your own?** Read [docs/HOWTO.md](docs/HOWTO.md): it explains
 every piece and what to change.
 
-## Where it stands (0.9.0, 2026-12-24)
+## Where it stands (0.11.0, 2026-12-25)
 
 Debian 13 (trixie) base, three profiles to choose from at build time:
 
@@ -81,7 +81,10 @@ and [Italian](https://github.com/manzolo/manzolo-distro/releases/download/videos
   Manzolo Notepad come from it in the graphical profiles, nothing else by
   default, and `sudo apt install ssh-manager` and friends just work.
 - By default the user has no password and logs in by itself: fine for a
-  local test VM. Set `DISTRO_PASSWORD` in `distro.local.conf` for real use.
+  local test VM. A disk file for Ventoy asks at its first start, before the
+  desktop: keyboard, time zone, name of the PC, a password of your own, and
+  whether to ask for it when the PC starts
+  ([how](docs/HOWTO.md#the-first-start-asks)). The installer asks as well.
 
 ## Use
 

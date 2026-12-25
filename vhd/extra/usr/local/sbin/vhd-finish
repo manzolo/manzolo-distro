@@ -12,4 +12,18 @@ if [ -e "$hash" ]; then
 else
     echo VHD-PASSWORD=
 fi
+# A disk file goes to somebody who did not build it: at the first start it
+# asks for the keyboard, the time zone and a password of their own
+# (distro-first-run). Not when the builder said no, nor without the window.
+if [ ! -e /opt/vtoyboot/no-first-run ] && [ -x /usr/local/bin/distro-first-run ]; then
+    user=$(awk -F: '$3 == 1000 { print $1 }' /etc/passwd)
+    mkdir -p /etc/distro
+    : > /etc/distro/first-run
+    echo "$user ALL=(root) NOPASSWD: /usr/local/sbin/distro-first-run-apply" > /etc/sudoers.d/distro-first-run
+    chmod 440 /etc/sudoers.d/distro-first-run
+    visudo -c -q
+    echo VHD-FIRST-RUN=asked
+else
+    echo VHD-FIRST-RUN=
+fi
 rm -rf /opt/vtoyboot

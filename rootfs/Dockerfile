@@ -20,6 +20,14 @@ RUN cd /greeter \
  && gcc -O2 -Wall -Wextra -Werror -o distro-greeter distro-greeter.c $flags \
  && gcc -O1 -Wall -Wextra -Werror -o test-distro-greeter test-distro-greeter.c $flags \
  && xvfb-run -a ./run-tests.sh
+# The window of the first start, and what makes its answers true: the same.
+COPY firstrun /firstrun
+COPY base/overlay/usr/local/sbin/distro-first-run-apply base/overlay/usr/local/sbin/distro-login-asks /firstrun/sbin/
+RUN cd /firstrun \
+ && flags=$(pkg-config --cflags --libs gtk+-3.0) \
+ && gcc -O2 -Wall -Wextra -Werror -o distro-first-run distro-first-run.c $flags \
+ && gcc -O1 -Wall -Wextra -Werror -o test-distro-first-run test-distro-first-run.c $flags \
+ && xvfb-run -a ./run-tests.sh
 
 # The look of the graphical profiles (branding/look.conf). The two generators
 # are tested, against known inputs and against wrong ones; then the GTK theme
@@ -43,7 +51,9 @@ RUN /branding/test-look.sh \
  && /branding/test-theme.sh /worn \
  && LOOK_ROOT=/worn xvfb-run -a /greeter/run-tests.sh look \
  && LOOK_ROOT=/worn LOOK_GTK=Distro-Indigo-dark LOOK_ACCENT="$LOOK_INDIGO_ACCENT" \
-      xvfb-run -a /greeter/run-tests.sh look
+      xvfb-run -a /greeter/run-tests.sh look \
+ && LOOK_ROOT=/worn xvfb-run -a /firstrun/run-tests.sh look \
+ && /firstrun/test-apply.sh
 
 # Our own files, as a package: the image installs it, and so does "apt
 # upgrade" on the systems installed already.

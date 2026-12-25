@@ -663,9 +663,68 @@ render node, and niri needs one. So `distro-session` now waits for
 
 A password set in `distro.local.conf` goes into the disk file last
 (`vhd-finish`): vtoyboot runs inside the system and needs a `sudo` that does
-not ask. Without one, `sudo` there never asks: "Password" in the list of the
-programs (`distro-password`) sets it. The kernel stays the one of the day the
-file was made: for a newer one, make the file again.
+not ask. The kernel stays the one of the day the file was made: for a newer
+one, make the file again.
+
+### The first start asks
+
+A disk file goes to somebody who did not build it, and it used to arrive
+with the keyboard, the time zone and the name of who did, no password, and a
+`sudo` that never asked: all of that stayed so until somebody found
+`distro-password`. Now the first start of a graphical profile shows, in the
+place of the desktop, a window that looks like the login one
+(`rootfs/firstrun/distro-first-run.c`) and asks, once:
+
+- the **keyboard**, with a field to try the keys;
+- the **time zone** and the **name of the PC**;
+- a **password**, twice: it cannot be empty;
+- whether the PC **asks for it when it starts** (yes, unless the box is
+  cleared: then the automatic login stays, and `sudo` asks all the same).
+
+How it is put together:
+
+- `vhd-finish` leaves `/etc/distro/first-run`, and lets the user run one
+  program as root without a password: `distro-first-run-apply`.
+  `VHD_FIRST_RUN=no make vhd` leaves neither: a disk for yourself, that
+  starts as it was built.
+- `distro-session` (what greetd starts, with or without the login window)
+  sees that file and runs `distro-first-run-session` before the desktop: the
+  window alone on the screen inside `cage`, drawn in software, so it works
+  also where the desktop will not.
+- cage has one keyboard layout for its whole life. Choosing another one ends
+  the window, which comes back at once with that layout and the answers
+  given so far: **the password is typed with the keyboard that will be the
+  system's**, the same the login window will have.
+- The answers go to `distro-first-run-apply` on its standard input, the
+  password last and never as an argument. It checks all of them before it
+  writes anything, sets the password first, then the keyboard (login window,
+  text console, niri of this user and of `/etc/skel`), the time zone, the
+  name; it takes away the automatic login if asked, and at the end the file,
+  its own permission and the open `sudo`. A second run refuses.
+- Nobody is kept out: if the window cannot open, the desktop starts and the
+  questions come back at the next login. Answering from a console (the same
+  lines to `sudo distro-first-run-apply`) closes the window.
+
+The language is not asked: the translations of the programs are chosen when
+the image is built (`DISTRO_LANG`), and a system in another language is
+another build.
+
+Tested three ways. The window, on a virtual screen during the build, with a
+made-up list of keyboards and a fake apply: what it proposes, what it
+refuses, what reaches the apply, that the password never lands in the file
+of the answers. The apply, as root in the container of the build: nine wrong
+answers that must change nothing, then the password checked against its
+hash, every file, a second run. And `make vhd-test PROFILE=dms`
+(`scripts/first-run-test.py`): a copy of the real disk file started in QEMU,
+the keys sent by position through the monitor. It walks the list up to the
+French keyboard, types a name and a password, and then looks: the password
+that opens `sudo`, the text login and the login window at the second start
+is what those keys make **on a French keyboard**, and not what they make on
+the Italian one. A second round keeps the automatic login. Three defects put
+in on purpose were each caught: the password saved with the other answers,
+the password set before the checks, `sudo` left open.
+
+`distro-password` is still there, to change the password later.
 
 The disk file also enables Debian's `contrib` and `non-free`, where NVIDIA's
 own driver is (`nvidia-driver`). After installing it, vtoyboot's check is

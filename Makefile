@@ -40,6 +40,9 @@ vm-rm: ## Stop and remove the libvirt VM for PROFILE (out/ is kept)
 vhd: ## Make out/$(PROFILE)/vhd/*.vhd.vtoy: PROFILE as a disk file that Ventoy boots on a real PC
 	@scripts/vhd.sh
 
+vhd-test: ## Start a copy of that disk file in QEMU and answer its first questions as a person would
+	@BASE=$(BASE) PROFILE=$(PROFILE) scripts/vhd-test.sh
+
 iso: ## Make out/$(PROFILE)/iso/*.iso: PROFILE as a live ISO for BIOS and UEFI (DVD, USB stick, Ventoy)
 	@scripts/iso.sh
 
@@ -52,4 +55,4 @@ package: ## Make out/packages/*.deb: our own files, one package per profile, for
 clean: ## Remove out/
 	rm -rf out
 
-.PHONY: help build run boot-time screenshot tour sheet vm vm-screenshot vm-rm vhd iso install-test package clean
+.PHONY: help build run boot-time screenshot tour sheet vm vm-screenshot vm-rm vhd vhd-test iso install-test package clean

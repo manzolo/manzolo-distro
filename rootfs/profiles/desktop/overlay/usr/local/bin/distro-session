@@ -1,6 +1,13 @@
 #!/bin/sh
 # The desktop session, started by greetd (after the login window, or by
 # itself at boot when the login is automatic).
+# A system nobody installed asks its first questions before the first desktop
+# (keyboard, time zone, password): distro-first-run-session. Then the
+# keyboard is the chosen one.
+if [ -e /etc/distro/first-run ]; then
+    /usr/local/bin/distro-first-run-session
+    [ -r /etc/profile.d/keyboard.sh ] && . /etc/profile.d/keyboard.sh
+fi
 # Software rendering: works on any video card, no 3D drivers needed.
 export WLR_RENDERER=pixman
 # What every program of the session finds in its environment.

@@ -68,6 +68,8 @@ if [ -n "$graphical" ]; then
         cp -a "$second/usr/share/distro/dms-theme.json" "$pkg/usr/share/distro/dms-theme-indigo.json"
     fi
     install -m 755 /greeter/distro-greeter /greeter/distro-greeter-session "$pkg/usr/local/sbin/"
+    # The window of the first start (a disk file for Ventoy asks it).
+    install -m 755 /firstrun/distro-first-run "$pkg/usr/local/bin/"
 fi
 # What the profile makes from the choices of distro.conf.
 [ ! -x /profile/package.sh ] || /profile/package.sh "$pkg"
