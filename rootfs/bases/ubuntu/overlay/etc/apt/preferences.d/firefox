@@ -1,0 +1,9 @@
+# Ubuntu's "firefox" is a door to its snap: the one of Mozilla's own
+# repository is a package like the others.
+Package: firefox*
+Pin: origin packages.mozilla.org
+Pin-Priority: 1000
+
+Package: firefox*
+Pin: release o=Ubuntu
+Pin-Priority: -1

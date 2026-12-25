@@ -10,6 +10,7 @@ root_mb=$((root_bytes / 1048576))
 
 kernel=$(basename "$(ls /tmp/rootfs/boot/vmlinuz-* | sort -V | tail -n 1)")
 initrd="initrd.img-${kernel#vmlinuz-}"
+[ -e "/tmp/rootfs/boot/$initrd" ] || initrd="initramfs-${kernel#vmlinuz-}.img"    # Arch
 
 # GRUB as one file. Its built-in configuration only finds the EFI partition
 # and reads the real one from there, so that it can be changed with mcopy.

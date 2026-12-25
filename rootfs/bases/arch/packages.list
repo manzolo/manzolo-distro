@@ -1,0 +1,102 @@
+# The "dms" profile on Arch: the same system as base/packages.list and
+# profiles/dms/packages.list, with the names of Arch. The reason of each
+# package is written there; here only what is different.
+
+# system
+linux
+mkinitcpio
+mkinitcpio-busybox
+e2fsprogs
+iproute2
+sudo
+less
+nano
+procps-ng
+psmisc
+iputils
+curl
+wget
+openssh
+bash-completion
+file
+htop
+rsync
+unzip
+xz
+zstd
+pciutils
+usbutils
+# vtoyboot looks for its tools with it
+which
+git
+jq
+zsh
+nftables
+zram-generator
+
+# session and graphics
+mesa
+libglvnd
+vulkan-icd-loader
+niri
+xwayland-satellite
+# DankMaterialShell is in the repositories of Arch: "dux-shell", stable. What
+# its package only suggests, and the one of Debian brings, is asked for here
+dux-shell
+dux-gop
+matugen
+cava
+qt6ct
+qt6-multimedia
+qt6-svg
+ptyxis
+adwaita-icon-theme
+adwaita-cursors
+inter-font
+ttf-dejavu
+noto-fonts
+noto-fonts-emoji
+gtk-update-icon-cache
+
+# files, songs and videos in the preview
+gvfs
+udisks2
+gst-plugin-gtk
+gst-plugins-base
+gst-plugins-good
+gst-libav
+
+firefox
+xdg-utils
+
+networkmanager
+networkmanager-openvpn
+wpa_supplicant
+wireless-regdb
+
+xdg-desktop-portal
+xdg-desktop-portal-gtk
+gsettings-desktop-schemas
+dconf
+
+pipewire
+pipewire-audio
+pipewire-pulse
+wireplumber
+
+cups
+cups-filters
+ghostscript
+ipp-usb
+avahi
+nss-mdns
+simple-scan
+sane-airscan
+
+bluez
+gnome-keyring
+polkit
+plymouth
+greetd
+cage
+json-glib

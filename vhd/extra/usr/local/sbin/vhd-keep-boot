@@ -5,6 +5,14 @@
 # would leave a disk that does not start. Both stay as they are; a newer
 # kernel comes with a newer disk file. Everything else is updated.
 set -eu
+if command -v pacman > /dev/null; then
+    sed -i 's/^\[options\]$/&\nIgnorePkg = linux/' /etc/pacman.conf
+    [ "$(pacman-conf IgnorePkg)" = linux ]
+    # mkinitcpio may run again (a new plymouth): with the hook of vtoyboot
+    grep -q '^HOOKS=.*ventoy' /etc/mkinitcpio.conf
+    echo BOOT-KEPT
+    exit 0
+fi
 # (dpkg-query also lists names it only heard of: those are not "installed")
 kernels=$(dpkg-query -W -f '${Package} ${db:Status-Status}\n' 'linux-image-*' | sed -n 's/ installed$//p')
 # shellcheck disable=SC2086

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Runs inside the Docker build: turns debian:trixie-slim into the root
-# filesystem of the distro. Inputs: /tmp/base, /tmp/profile, /tmp/branding,
+# Runs inside the Docker build: turns debian:trixie-slim (or ubuntu, or
+# archlinux: BASE) into the root filesystem of the distro. Inputs: /tmp/base, /tmp/profile, /tmp/branding,
 # /tmp/package (our files, made into a package by package/build-package.sh)
 # and the DISTRO_* variables.
 set -eu
@@ -8,12 +8,18 @@ export DEBIAN_FRONTEND=noninteractive
 
 lists() { cat "$@" | grep -Ev '^[[:space:]]*(#|$)'; }
 
+if [ "$BASE" = arch ]; then
+    . /tmp/bases/arch/install.sh
+else
+
 # 0. The language. Docker's Debian throws away the translations of every
 #    package (/etc/dpkg/dpkg.cfg.d/docker): those of the language of the
 #    distro are kept, about 3 MB, and the few packages that are here already
 #    are put in again to get theirs.
 lang=$(echo "$DISTRO_LANG" | cut -d_ -f1 | cut -d. -f1)
 apt-get update
+# Ubuntu's image has a user, where the first one goes, and is weeks old.
+if [ "$BASE" = ubuntu ]; then userdel --remove ubuntu 2> /dev/null; apt-get upgrade -y; fi
 if [ "$DISTRO_LANG" != C.UTF-8 ]; then
     printf 'path-include=/usr/share/locale/%s/*\n' "$lang" "${DISTRO_LANG%%.*}" \
         > /etc/dpkg/dpkg.cfg.d/zz-distro-language
@@ -31,7 +37,12 @@ echo 'path-exclude=/usr/lib/binfmt.d/python3*.conf' > /etc/dpkg/dpkg.cfg.d/zz-di
 # 1. Extra package repositories: *.sources and their keys (*.asc).
 apt-get install -y --no-install-recommends ca-certificates
 mkdir -p /etc/apt/keyrings
-for dir in /tmp/base/apt /tmp/profile/apt; do
+extra=/tmp/profile/apt
+if [ "$BASE" != debian ]; then
+    extra=/tmp/bases/$BASE/apt
+    cp -a "/tmp/bases/$BASE/overlay/." /    # who may give Firefox
+fi
+for dir in /tmp/base/apt "$extra"; do
     [ -d "$dir" ] || continue
     cp "$dir"/*.sources /etc/apt/sources.list.d/
     cp "$dir"/*.asc /etc/apt/keyrings/
@@ -39,11 +50,18 @@ done
 apt-get update
 
 # 2. The packages: base + profile (+ locales, if a language is asked for).
+names=/dev/null
+[ "$BASE" = debian ] || names=/tmp/bases/$BASE/packages.sed
 extra=""
 [ "$DISTRO_LANG" = C.UTF-8 ] || extra="locales"
 # shellcheck disable=SC2046
 apt-get install -y --no-install-recommends \
-    $(lists /tmp/base/packages.list /tmp/profile/packages.list) $extra
+    $(lists /tmp/base/packages.list /tmp/profile/packages.list | sed -f "$names") $extra
+# Ubuntu keeps the translations of its programs in packages of their own.
+if [ "$BASE" = ubuntu ] && [ "$DISTRO_LANG" != C.UTF-8 ]; then
+    apt-get install -y --no-install-recommends "language-pack-$lang" "language-pack-gnome-$lang"
+    apt-cache show "firefox-l10n-$lang" >/dev/null 2>&1 && apt-get install -y --no-install-recommends "firefox-l10n-$lang"
+fi
 # A translated Firefox, when Firefox is asked for and the language has one.
 if dpkg -s firefox-esr >/dev/null 2>&1 && apt-cache show "firefox-esr-l10n-$lang" >/dev/null 2>&1; then
     apt-get install -y --no-install-recommends "firefox-esr-l10n-$lang"
@@ -55,10 +73,15 @@ apt-get install -y --no-install-recommends /tmp/package/*.deb
 cp -a /tmp/base/settings/. /
 apt-get clean
 rm -rf /var/lib/apt/lists/*
+
+fi
 if [ -e /tmp/profile/GRAPHICAL ]; then
     [ -e /usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml ] \
         || { echo "no gsettings-desktop-schemas: the look of the GTK programs has nowhere to go" >&2; exit 1; }
-    /usr/lib/*-linux-gnu/glib-2.0/glib-compile-schemas --strict /usr/share/glib-2.0/schemas
+    for tool in /usr/lib/*-linux-gnu/glib-2.0/glib-compile-schemas /usr/bin/glib-compile-schemas; do
+        [ ! -x "$tool" ] || break
+    done
+    "$tool" --strict /usr/share/glib-2.0/schemas
     # What look.conf names has to be installed: a font that is not there is
     # replaced by another one, and nobody says so.
     (
@@ -88,16 +111,26 @@ echo "export XKB_DEFAULT_LAYOUT=$DISTRO_KEYBOARD" > /etc/profile.d/keyboard.sh
 cat > /etc/default/keyboard <<KEYBOARD_END
 XKBMODEL=pc105
 XKBLAYOUT=$DISTRO_KEYBOARD
-XKBVARIANT=
-XKBOPTIONS=
+XKBVARIANT=""
+XKBOPTIONS=""
 BACKSPACE=guess
 KEYBOARD_END
-setupcon --force --save-only
+if command -v setupcon > /dev/null; then setupcon --force --save-only; fi
 
 # 5. The profile's own steps, then the user: after the overlays and the
 #    profile, so that /etc/skel is complete.
 if [ -x /tmp/profile/setup.sh ]; then /tmp/profile/setup.sh; fi
-useradd --create-home --shell /bin/bash --groups sudo "$DISTRO_USER"
+# DMS shows what is new in its version, once, over the first desktop: not to
+# who has never seen the one before. The next version will show its own.
+if [ -d /etc/skel/.config/dms ]; then
+    if [ "$BASE" = arch ]; then shell=$(pacman -Q dux-shell); else shell=$(dpkg-query -W dms-git); fi
+    shell=$(echo "$shell" | grep -oE '[0-9]+\.[0-9]+' | head -n 1)
+    [ -n "$shell" ] || { echo "no version of DMS" >&2; exit 1; }
+    echo "$shell" > "/etc/skel/.config/dms/.changelog-$shell"
+fi
+admins=sudo
+[ "$BASE" != arch ] || admins=wheel
+useradd --create-home --shell /bin/bash --groups "$admins" "$DISTRO_USER"
 # adding a printer by hand is for this group
 if getent group lpadmin >/dev/null; then usermod -a -G lpadmin "$DISTRO_USER"; fi
 # The graphical profiles log in through greetd and distro-greeter, on the
@@ -108,7 +141,9 @@ autologin_units="getty@tty1 serial-getty@ttyS0"
 if [ -e /tmp/profile/GRAPHICAL ]; then
     # cage opens the screen and the input devices through logind; the groups
     # are there for a machine where that is not enough.
-    usermod -a -G video,render,input _greetd
+    greeter=_greetd
+    [ "$BASE" != arch ] || greeter=greeter
+    usermod -a -G video,render,input "$greeter"
     cat > /etc/greetd/config.toml <<GREETD_END
 # Written by build-rootfs.sh. The login window: distro-greeter in cage.
 [terminal]
@@ -116,7 +151,7 @@ vt = 1
 
 [default_session]
 command = "/usr/local/sbin/distro-greeter-session"
-user = "_greetd"
+user = "$greeter"
 GREETD_END
     if [ "$DISTRO_AUTOLOGIN" = yes ]; then
         cat >> /etc/greetd/config.toml <<GREETD_END
@@ -170,6 +205,17 @@ fi
 #    logo and a spinner, Esc for the messages. The kernel line asks for it
 #    with "splash"; the initramfs is made again so that it starts there.
 if [ -x /usr/sbin/plymouthd ]; then
-    plymouth-set-default-theme manzolo
-    update-initramfs -u
+    if command -v plymouth-set-default-theme > /dev/null; then
+        plymouth-set-default-theme manzolo
+    else    # Ubuntu: the theme is an alternative, as the editor
+        theme=/usr/share/plymouth/themes
+        update-alternatives --install $theme/default.plymouth default.plymouth $theme/manzolo/manzolo.plymouth 200
+        update-alternatives --set default.plymouth $theme/manzolo/manzolo.plymouth
+    fi
+    if [ "$BASE" = arch ]; then mkinitcpio -P; else update-initramfs -u; fi
+    # a boot screen that stayed out of the initramfs is not seen at all
+    case "$BASE" in
+        arch) lsinitcpio /boot/initramfs-linux.img ;;
+        *) lsinitramfs "$(ls /boot/initrd.img-* | tail -n 1)" ;;
+    esac | grep -q plymouth/themes/manzolo/manzolo.script || { echo "no boot screen in the initramfs" >&2; exit 1; }
 fi

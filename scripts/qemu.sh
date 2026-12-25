@@ -8,12 +8,11 @@
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/.." && pwd)
-profile=${PROFILE:-shell}
-out="$here/out/$profile"
+. "$here/scripts/base.sh"
 mode=${1:-run}
 
 for f in disk.img vmlinuz initrd.img; do
-    [[ -f "$out/$f" ]] || { echo "missing out/$profile/$f: run 'make build' first" >&2; exit 1; }
+    [[ -f "$out/$f" ]] || { echo "missing out/$flavour/$f: run 'make build' first" >&2; exit 1; }
 done
 
 graphical=no
@@ -102,7 +101,7 @@ PY2
             rm -f "$sock"
         fi
         if [[ -s "$out/screen.png" ]]; then
-            echo "saved out/$profile/screen.png"
+            echo "saved out/$flavour/screen.png"
         else
             echo "no screenshot (see $log)" >&2
             exit 1

@@ -6,6 +6,8 @@
 # The VM boots the files in out/<profile>/ in place: after "make build",
 # shut it down and start it again to get the new image.
 set -euo pipefail
+# On Ubuntu and Arch there is the disk file for Ventoy (make vhd), no more.
+[[ ${BASE:-debian} == debian ]] || { echo "only with BASE=debian, for now" >&2; exit 1; }
 
 here=$(cd "$(dirname "$0")/.." && pwd)
 . "$here/distro.conf"

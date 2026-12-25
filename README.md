@@ -24,6 +24,10 @@ Debian 13 (trixie) base, three profiles to choose from at build time:
 
 ![The dms profile](docs/screenshots/dms-terminal.png)
 
+The `dms` profile also stands on **Ubuntu 26.04** and on **Arch**, as a disk
+file for Ventoy: `make vhd PROFILE=dms BASE=ubuntu` (or `arch`). New, and on
+trial: [what is shared and what differs](docs/HOWTO.md#debian-ubuntu-or-arch-underneath).
+
 **See it all, step by step, in [docs/TOUR.md](docs/TOUR.md)**: the whole
 round from nothing, with the times and a picture of every phase.
 

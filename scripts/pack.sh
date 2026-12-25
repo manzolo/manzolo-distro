@@ -63,7 +63,9 @@ if [ -n "${PACK_NO_DISK:-}" ]; then
 fi
 
 kernel=$(ls "$root"/boot/vmlinuz-* | sort -V | tail -n 1)
-initrd=$(ls "$root"/boot/initrd.img-* | sort -V | tail -n 1)
+initrd=$root/boot/initrd.img-${kernel##*/vmlinuz-}
+# Arch has other names, and always the same: vmlinuz-linux, initramfs-linux.img
+[ -e "$initrd" ] || initrd=$root/boot/initramfs-${kernel##*/vmlinuz-}.img
 cp "$kernel" /out/vmlinuz
 cp "$initrd" /out/initrd.img
 

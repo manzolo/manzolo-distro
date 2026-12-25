@@ -6,18 +6,22 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 . "$here/distro.conf"
 [[ -f "$here/distro.local.conf" ]] && . "$here/distro.local.conf"
-profile=${PROFILE:-shell}
-[[ -d "$here/rootfs/profiles/$profile" ]] || { echo "unknown profile: $profile (see rootfs/profiles/)" >&2; exit 1; }
-image="$DISTRO_ID-distro-rootfs:$profile"
+. "$here/scripts/base.sh"
+image="$DISTRO_ID-distro-rootfs:$flavour"
 version=$(cat "$here/VERSION")
-out="$here/out/${PROFILE:-shell}"
 mkdir -p "$out"
 
 # Docker's cache does not know that a repository changed: the fingerprint of
 # the indexes (the author's repository, Debian's security updates) is passed
 # in, so a new package rebuilds the install step. Offline, the cache stays.
-apt_stamp=$(for u in https://ubuntu-repo.manzolo.it/dists/resolute/InRelease \
-                     https://deb.debian.org/debian-security/dists/trixie-security/InRelease; do
+case $base in
+    debian) indexes=(https://ubuntu-repo.manzolo.it/dists/resolute/InRelease
+                     https://deb.debian.org/debian-security/dists/trixie-security/InRelease) ;;
+    ubuntu) indexes=(https://ubuntu-repo.manzolo.it/dists/resolute/InRelease
+                     http://security.ubuntu.com/ubuntu/dists/resolute-security/InRelease) ;;
+    arch) indexes=(https://geo.mirror.pkgbuild.com/lastupdate) ;;
+esac
+apt_stamp=$(for u in "${indexes[@]}"; do
                 curl -fsSL --max-time 20 "$u" 2>/dev/null || true
             done | sha256sum | cut -c1-16)
 
@@ -25,7 +29,7 @@ apt_stamp=$(for u in https://ubuntu-repo.manzolo.it/dists/resolute/InRelease \
 # PACKAGE_TO=folder: only the package of our own files, there (scripts/package.sh).
 what=(-t "$image")
 [[ -n ${PACKAGE_TO:-} ]] && what=(--target package-out --output "type=local,dest=$PACKAGE_TO")
-docker build ${NO_CACHE:+--no-cache} --build-arg PROFILE="$profile" --build-arg APT_STAMP="$apt_stamp" \
+docker build ${NO_CACHE:+--no-cache} --build-arg PROFILE="$profile" --build-arg BASE="$base" --build-arg APT_STAMP="$apt_stamp" \
     --build-arg DISTRO_ID="$DISTRO_ID" --build-arg DISTRO_NAME="$DISTRO_NAME" --build-arg DISTRO_VERSION="$version" \
     --build-arg DISTRO_USER="$DISTRO_USER" --build-arg DISTRO_AUTOLOGIN="$DISTRO_AUTOLOGIN" \
     --build-arg DISTRO_LANG="$DISTRO_LANG" --build-arg DISTRO_TIMEZONE="$DISTRO_TIMEZONE" \

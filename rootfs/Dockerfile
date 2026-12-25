@@ -4,6 +4,7 @@
 # The steps are in build-rootfs.sh.
 # The login window of the graphical profiles, built and tested here (against
 # a fake greetd, on a virtual screen): an image is not made with a broken one.
+ARG BASE=debian
 FROM debian:trixie-slim AS greeter
 # As in the last stage: when Debian publishes a new GTK, what is made from it
 # (the login window here, the theme below) is made again and not taken from
@@ -51,6 +52,7 @@ RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends jq tzdata \
  && rm -rf /var/lib/apt/lists/*
 ARG PROFILE=shell
+ARG BASE=debian
 ARG DISTRO_ID=distro
 ARG DISTRO_NAME=Distro
 ARG DISTRO_VERSION=0
@@ -59,6 +61,7 @@ ARG DISTRO_TIMEZONE=UTC
 ARG DISTRO_KEYBOARD=us
 COPY base/ /base/
 COPY package/ /package/
+COPY bases/ /bases/
 COPY profiles/${PROFILE}/ /profile/
 RUN /package/build-package.sh /package-out
 
@@ -66,8 +69,14 @@ RUN /package/build-package.sh /package-out
 FROM scratch AS package-out
 COPY --from=package /package-out/ /
 
-FROM debian:trixie-slim
+# What is underneath: BASE says which one, and the others are not even fetched.
+FROM debian:trixie-slim AS on-debian
+FROM ubuntu:26.04 AS on-ubuntu
+FROM archlinux:latest AS on-arch
 
+FROM on-${BASE}
+
+ARG BASE=debian
 ARG PROFILE=shell
 ARG DISTRO_USER=user
 ARG DISTRO_AUTOLOGIN=yes
@@ -81,6 +90,7 @@ ARG APT_STAMP=
 COPY base/ /tmp/base/
 COPY profiles/${PROFILE}/ /tmp/profile/
 COPY branding/ /tmp/branding/
+COPY bases/ /tmp/bases/
 COPY build-rootfs.sh /tmp/build-rootfs.sh
 COPY --from=package /package-out/ /tmp/package/
-RUN /tmp/build-rootfs.sh && rm -rf /tmp/base /tmp/profile /tmp/branding /tmp/package /tmp/build-rootfs.sh
+RUN /tmp/build-rootfs.sh && rm -rf /tmp/base /tmp/bases /tmp/profile /tmp/branding /tmp/package /tmp/build-rootfs.sh

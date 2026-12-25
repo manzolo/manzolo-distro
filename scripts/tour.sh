@@ -8,9 +8,10 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 . "$here/distro.conf"
 [[ -f "$here/distro.local.conf" ]] && . "$here/distro.local.conf"
-profile=${PROFILE:-shell}
-out="$here/out/$profile"
+. "$here/scripts/base.sh"
 shots="$here/docs/screenshots"
+# the pictures of the documentation are those of the Debian one
+[[ $base == debian ]] || shots="$out/shots"
 sock="$out/monitor.sock"
 log="$out/boot.log"
 hmp() { "$here/scripts/hmp.py" "$sock" "$@"; }
@@ -35,7 +36,7 @@ collect() {
         [[ $n -lt $# ]] || break
         n=$((n + 1))
         debugfs -R "dump \"$dir/$file\" $shots/${!n}.png" "$out/disk.img" 2>/dev/null
-        echo "saved docs/screenshots/${!n}.png"
+        echo "saved ${shots#"$here"/}/${!n}.png"
     done
     [[ $n -eq $# ]] || { echo "expected $# pictures in the guest, found $n" >&2; exit 1; }
 }
@@ -45,11 +46,11 @@ case "$profile" in
         TOUR_HOLD=15 boot 5
         hmp type us $'cat /etc/os-release; systemd-analyze\n'
         sleep 2
-        hmp shot "$shots/shell-console.png"; echo "saved docs/screenshots/shell-console.png"
+        hmp shot "$shots/shell-console.png"; echo "saved ${shots#"$here"/}/shell-console.png"
         finish
         ;;
     desktop)
-        picture() { hmp shot "$shots/desktop-$1.png"; echo "saved docs/screenshots/desktop-$1.png"; }
+        picture() { hmp shot "$shots/desktop-$1.png"; echo "saved ${shots#"$here"/}/desktop-$1.png"; }
         TOUR_HOLD=160 boot 5
         picture first-boot
         hmp type "$DISTRO_KEYBOARD" $'cat /etc/os-release; systemd-analyze\n'; sleep 2
@@ -136,7 +137,7 @@ case "$profile" in
             | debugfs -w -f - "$out/disk.img" >/dev/null 2>&1
         rm -f "$config"
         NO_3D=1 TOUR_HOLD=10 boot 2
-        hmp shot "$shots/dms-login.png"; echo "saved docs/screenshots/dms-login.png"
+        hmp shot "$shots/dms-login.png"; echo "saved ${shots#"$here"/}/dms-login.png"
         finish
         collect dms-desktop dms-launcher dms-terminal dms-control-center dms-light dms-indigo dms-programs dms-browser
         ;;

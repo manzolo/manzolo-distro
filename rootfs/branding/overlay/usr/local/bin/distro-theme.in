@@ -98,7 +98,9 @@ system() {
     cp "$pictures/spinner-$1.png" "$pictures/spinner.png"
     echo "$1" > "$root/etc/distro-theme"
     [ -z "$root" ] || return 0
-    /usr/lib/*-linux-gnu/glib-2.0/glib-compile-schemas /usr/share/glib-2.0/schemas
+    for tool in /usr/lib/*-linux-gnu/glib-2.0/glib-compile-schemas /usr/bin/glib-compile-schemas; do
+        [ ! -x "$tool" ] || { "$tool" /usr/share/glib-2.0/schemas; break; }
+    done
     # The boot screen is inside the initramfs. Two systems keep the one they
     # have: the live, whose is on the medium, and a disk file for Ventoy
     # (scripts/vhd.sh), which finds its root with an initramfs prepared on
@@ -107,6 +109,9 @@ system() {
         echo "@SAY_THEME_BOOT_KEPT@"
     elif [ -x /usr/sbin/update-initramfs ]; then
         update-initramfs -u > /dev/null
+        echo "@SAY_THEME_DONE@"
+    elif [ -x /usr/bin/mkinitcpio ]; then
+        mkinitcpio -P > /dev/null 2>&1    # a page of warnings on firmware nobody has
         echo "@SAY_THEME_DONE@"
     fi
 }

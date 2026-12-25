@@ -538,6 +538,49 @@ answers `no surface`). So `make screenshot` asks the guest to take the
 picture itself (`niri msg action screenshot-screen`) and then reads the file
 straight out of the disk image with `debugfs`, without mounting it.
 
+## Debian, Ubuntu or Arch underneath
+
+The `dms` profile can stand on another system: the same desktop, the same
+choices, another base.
+
+    make vhd PROFILE=dms                # Debian 13, the default
+    make vhd PROFILE=dms BASE=ubuntu    # Ubuntu 26.04 LTS
+    make vhd PROFILE=dms BASE=arch      # Arch
+
+Everything lands in `out/ubuntu-dms/` and `out/arch-dms/`. `make build`,
+`screenshot`, `boot-time` and `tour` take `BASE` too. The live ISO, the
+installer and the package for APT are Debian's only, for now: the script
+says so.
+
+What is shared is not copied: the look, the login window, the session, the
+firewall and the settings come from the same folders. What differs is in
+`rootfs/bases/NAME/`, and is short:
+
+- `base.conf`: the names that go in `/etc/os-release`, and the browser's;
+- `ubuntu/packages.sed`: three names of packages. The lists stay those of
+  Debian. `ubuntu/apt/`: the PPAs of DankMaterialShell, and Mozilla's
+  repository, because Ubuntu's `firefox` is a door to a snap
+  (`overlay/etc/apt/preferences.d/firefox`);
+- `arch/packages.list`: the same system with the names of Arch, whose own
+  repositories have DankMaterialShell (`dux-shell`). `arch/apps.list`: the
+  author's two programs, from their releases on GitHub. `arch/install.sh`:
+  what the packages of Debian arrange by themselves and those of Arch leave
+  to you (services, administrators, printers' names, the keyring at login).
+
+| | Debian | Ubuntu | Arch |
+|---|---|---|---|
+| Kernel (2026-12-25) | 6.12 | 7.0 | 7.3 |
+| DankMaterialShell | 2.1, development | 2.1, development | 2.2, stable |
+| Firefox | ESR | current | current |
+| Updates | security, by themselves | security, by themselves | by hand: `sudo pacman -Syu` |
+| Our own files | `apt upgrade` | nowhere yet | nowhere yet |
+
+Found by starting them, not by reading: on Arch the unit of nftables ends at
+once and took our rules away with it, so the firewall was open
+(`RemainAfterExit` in our drop-in); on Ubuntu plymouth crashes with a theme of
+this kind unless `plymouth-label` is there; on Arch the hook of vtoyboot
+needs `dmsetup`, which nobody puts in the initramfs any more, and `which`.
+
 ## As a libvirt virtual machine
 
     make vm PROFILE=desktop      # defines and starts <id>-distro-desktop

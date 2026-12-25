@@ -3,6 +3,8 @@
 # that boots on BIOS and UEFI, from a DVD, a USB stick (dd) or Ventoy.
 # Two steps: the system image with live-boot, then pack + squashfs + GRUB.
 set -euo pipefail
+# On Ubuntu and Arch there is the disk file for Ventoy (make vhd), no more.
+[[ ${BASE:-debian} == debian ]] || { echo "only with BASE=debian, for now" >&2; exit 1; }
 
 here=$(cd "$(dirname "$0")/.." && pwd)
 . "$here/distro.conf"

@@ -11,21 +11,25 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 . "$here/distro.conf"
 [[ -f "$here/distro.local.conf" ]] && . "$here/distro.local.conf"
-profile=${PROFILE:-shell}
-[[ -d "$here/rootfs/profiles/$profile" ]] || { echo "unknown profile: $profile" >&2; exit 1; }
+. "$here/scripts/base.sh"
 size_mb=${VHD_SIZE_MB:-32768}
 version=$(cat "$here/VERSION")
-out="$here/out/$profile/vhd"
-target="$out/$DISTRO_ID-$profile.vhd.vtoy"
+# the line of the boot menu
+title=$DISTRO_NAME
+[[ $base == debian ]] || title+=" ($(. "$here/rootfs/bases/$base/base.conf" && echo "$BASE_NAME"))"
+out="$out/vhd"
+target="$out/$DISTRO_ID-$flavour.vhd.vtoy"
 mkdir -p "$out"
 
-base="$DISTRO_ID-distro-rootfs:$profile"
+image="$DISTRO_ID-distro-rootfs:$flavour"
 # Always through build.sh: see scripts/iso.sh.
 PROFILE=$profile ROOTFS_ONLY=1 "$here/scripts/build.sh" >/dev/null
-system="$DISTRO_ID-distro-vhd:$profile"
+system="$DISTRO_ID-distro-vhd:$flavour"
 tools="$DISTRO_ID-distro-vhd-tools"
 docker build -q -f "$here/vhd/Dockerfile.tools" -t "$tools" "$here/vhd" >/dev/null
-docker build -q -f "$here/vhd/Dockerfile.system" --build-arg BASE="$base" -t "$system" "$here/vhd" >/dev/null
+recipe="$here/vhd/Dockerfile.system"
+[[ $base == debian ]] || recipe+="-$base"
+docker build -q -f "$recipe" --build-arg BASE="$image" -t "$system" "$here/vhd" >/dev/null
 
 # The password of distro.local.conf comes last, from its hash: vtoyboot runs
 # inside the system, where sudo would stop and ask for it.
@@ -44,7 +48,7 @@ docker export "$cid" | docker run --rm -i \
     -v "$out:/out" \
     -v "$here/scripts/pack.sh:/pack.sh:ro" -v "$here/vhd/assemble.sh:/assemble.sh:ro" \
     -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
-    -e DISTRO_NAME="$DISTRO_NAME" -e DISTRO_ID="$DISTRO_ID" -e DISTRO_HOSTNAME="$DISTRO_HOSTNAME" \
+    -e DISTRO_NAME="$title" -e DISTRO_ID="$DISTRO_ID" -e DISTRO_HOSTNAME="$DISTRO_HOSTNAME" \
     -e DISTRO_USER="$DISTRO_USER" -e DISTRO_PASSWORD="" -v "$extra:/password:ro" \
     -e VERSION="$version" -e IMAGE_SIZE="$((size_mb - 102))M" -e PACK_EXTRA=/extra \
     "$tools" sh -c 'if [ -e /password/hash ]; then install -m 600 /password/hash /extra/opt/vtoyboot/password-hash; fi; sh /pack.sh && sh /assemble.sh'
@@ -53,11 +57,14 @@ echo "== 2/3 vtoyboot, inside the system"
 log="$out/vtoyboot.log"
 python3 "$here/scripts/serial-run.py" "$log" \
     'cd /opt/vtoyboot && sudo sh vtoyboot.sh; echo "VTOYBOOT-RC=$?"; sudo sh /usr/local/sbin/vhd-keep-boot; cd; sudo sh /usr/local/sbin/vhd-initrd-check; sudo sh /usr/local/sbin/vhd-finish; sync' \
-    -- qemu-system-x86_64 -machine q35,accel=kvm -cpu host -smp 2 -m 1024 \
+    -- qemu-system-x86_64 -machine q35,accel=kvm -cpu host -smp 2 -m 2048 \
         -kernel "$out/vmlinuz" -initrd "$out/initrd.img" \
         -append "root=LABEL=distro-root rw console=ttyS0 quiet" \
         -drive "file=$out/vhd.raw,format=raw,if=none,id=d0" -device ide-hd,drive=d0 \
         -nic none -no-reboot -display none -monitor none -serial stdio
+# A recent systemd writes marks for the terminal that are not seen, before the
+# lines looked for here: away with them.
+sed -i -e 's/\r//g' -e 's/\x1b\][^\x1b\x07]*\(\x1b\\\|\x07\)//g' -e 's/\x1b\[[0-9;?]*[a-zA-Z]//g' "$log"
 grep -a -q 'VTOYBOOT-RC=0' "$log" || { echo "vtoyboot failed: see $log" >&2; exit 1; }
 echo "vtoyboot: OK"
 # vtoyboot's "success" does not cover this: its boot script needs tools the

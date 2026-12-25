@@ -35,9 +35,9 @@ if [[ "${1:-}" == "--parse" ]]; then
     exit
 fi
 
-profile=${PROFILE:-shell}
+. "$here/scripts/base.sh"
 budget=${1:-$(cat "$here/rootfs/profiles/$profile/BOOT_BUDGET_MS")}
-log="$here/out/$profile/boot.log"
+log="$out/boot.log"
 
 "$here/scripts/qemu.sh" report || true
 
