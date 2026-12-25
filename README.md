@@ -40,7 +40,9 @@ or [Italian](https://github.com/manzolo/manzolo-os/releases/download/videos-2/ma
 - One look from the boot screen to the programs, with two themes, orange and
   indigo.
 - The author's [Manzolo Commander](https://github.com/manzolo/manzolo-commander),
-  a two-panel file manager, and Manzolo Notepad, in the graphical profiles.
+  a two-panel file manager, and
+  [Manzolo Notepad](https://github.com/manzolo/manzolo-notepad), in the
+  graphical profiles.
 - Printers, scanners, Bluetooth, a firewall. On Debian and Ubuntu the
   security updates go in on their own; Arch is updated by hand.
 - A way back when something breaks: a guide (`distro-help`), and on Debian
