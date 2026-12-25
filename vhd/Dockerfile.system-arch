@@ -1,11 +1,15 @@
 # Dockerfile.system for the variant on Arch: the firmware, the corrections of
 # the processors, and what vtoyboot needs in the initramfs. Its hook calls
-# dmsetup, which that of lvm2 does not put in any more.
+# dmsetup, which that of lvm2 does not put in any more. Mesa draws OpenGL for
+# the NVIDIA cards of the last years through Vulkan (Zink on NVK): without
+# vulkan-nouveau niri finds no renderer there and the screen stays black.
 ARG BASE
 FROM ${BASE}
 RUN pacman -Syu --noconfirm --noprogressbar --disable-sandbox --needed \
       intel-ucode amd-ucode sof-firmware alsa-ucm-conf lvm2 thin-provisioning-tools \
       linux-firmware linux-firmware-broadcom linux-firmware-marvell \
+      vulkan-nouveau vulkan-intel vulkan-radeon \
+ && ls /usr/share/vulkan/icd.d/nouveau_icd*.json > /dev/null \
  && sed -i 's/^BINARIES=.*/BINARIES=(dmsetup)/' /etc/mkinitcpio.conf \
  && mkinitcpio -P \
  && for maker in GenuineIntel AuthenticAMD; do \
